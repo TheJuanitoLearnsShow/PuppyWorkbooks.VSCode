@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <Integration xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="schemas/Integration.xsd" Name="Sales total">
     <Steps>
-        <IOInput Id="input" Kind="CSVReader" FilePath="Input1.csv"/>
+        <CsvInput Id="input" FilePath="Input1.csv"/>
         <Map Id="map">
             <Worksheet FilePath="Map.xml"/>
         </Map>
@@ -12,7 +12,7 @@
             <InitialStateJson>0</InitialStateJson>
             <Worksheet FilePath="Reduce.xml"/>
         </Reduce>
-        <IOOutput Id="output" Kind="CSVWriter" FilePath="Output1.csv"/>
+        <CsvOutput Id="output" FilePath="Output1.csv"/>
         
     </Steps>
 </Integration>

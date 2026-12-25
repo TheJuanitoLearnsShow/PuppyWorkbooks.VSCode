@@ -8,11 +8,6 @@ integration pipeline, desktop and CLI presentation projects, and xUnit tests.
 
 ## Repository layout
 
-- `3-Services/PuppyWorkbooks/`: core workbook model, Power Fx interpreter, and XML serialization.
-- `3-Services/PuppyWorkbooks.Integration/`: CSV/SQL/JSON/HTTP integration pipeline and integration XML serializer.
-- `5-Presentation/`: Avalonia, WinForms, WPF, WinUI, CLI, and view-model projects.
-- `7-Tests/PuppyWorkbooks.Tests/`: xUnit tests and XML/CSV sample fixtures.
-
 ## Working conventions
 
 - Target framework is `net10.0`; preserve nullable-reference annotations and implicit usings.
@@ -162,18 +157,3 @@ Id,Amount
 ---
 
 ## Validation
-
-Run the focused test project for core and integration changes:
-
-```powershell
-dotnet test 7-Tests/PuppyWorkbooks.Tests/PuppyWorkbooks.Tests.csproj
-```
-
-For a broader compile check, build the solution when the installed platform workloads support every UI project:
-
-```powershell
-dotnet build PuppyWorkbooks.slnx
-```
-
-Prefer focused tests for a changed behavior. Add or update an xUnit test in
-`7-Tests/PuppyWorkbooks.Tests` for bug fixes and new core/integration behavior.

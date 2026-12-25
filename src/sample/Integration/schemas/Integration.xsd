@@ -50,7 +50,7 @@
 
   <xs:complexType name="HttpConfigurationsType">
     <xs:annotation>
-      <xs:documentation>Collection of named HTTP configurations that can be referenced by HTTP input and output steps.</xs:documentation>
+      <xs:documentation>Collection of named HTTP configurations that can be referenced by HTTP provider steps.</xs:documentation>
     </xs:annotation>
     <xs:sequence>
       <xs:element name="HttpConfiguration" type="HttpConfigurationType" minOccurs="0" maxOccurs="unbounded">
@@ -74,7 +74,7 @@
     </xs:sequence>
     <xs:attribute name="Name" type="xs:string" use="required">
       <xs:annotation>
-        <xs:documentation>Unique name identifying this HTTP configuration, referenced by HttpInput and HttpOutput steps.</xs:documentation>
+        <xs:documentation>Unique name identifying this HTTP configuration, referenced by HttpProvider steps.</xs:documentation>
       </xs:annotation>
     </xs:attribute>
     <xs:attribute name="BaseUrl" type="xs:string" use="optional">
@@ -290,24 +290,9 @@
           <xs:documentation>Generic or legacy input step specifying provider kind via the 'Kind' attribute.</xs:documentation>
         </xs:annotation>
       </xs:element>
-      <xs:element name="MemoryInput" type="MemoryInputStepType">
-        <xs:annotation>
-          <xs:documentation>Input step that reads rows passed in-memory (from parent integration, test runner, or mock data).</xs:documentation>
-        </xs:annotation>
-      </xs:element>
       <xs:element name="CsvInput" type="CsvInputStepType">
         <xs:annotation>
           <xs:documentation>Input step that reads tabular data from a CSV file.</xs:documentation>
-        </xs:annotation>
-      </xs:element>
-      <xs:element name="SqlInput" type="SqlInputStepType">
-        <xs:annotation>
-          <xs:documentation>Input step that executes a SQL query or stored procedure against a relational database.</xs:documentation>
-        </xs:annotation>
-      </xs:element>
-      <xs:element name="HttpInput" type="HttpInputStepType">
-        <xs:annotation>
-          <xs:documentation>Input step that performs an HTTP request and parses response records using JSONPath.</xs:documentation>
         </xs:annotation>
       </xs:element>
       <xs:element name="JsonInput" type="JsonInputStepType">
@@ -332,7 +317,7 @@
       </xs:element>
       <xs:element name="RunIntegration" type="RunIntegrationStepType">
         <xs:annotation>
-          <xs:documentation>Executes a child integration pipeline for each incoming record, passing data to its first MemoryInput.</xs:documentation>
+          <xs:documentation>Executes a child integration pipeline for each incoming record, passing data to its first MemoryProvider.</xs:documentation>
         </xs:annotation>
       </xs:element>
       <xs:element name="Map" type="MapStepType">
@@ -350,6 +335,11 @@
           <xs:documentation>Aggregation step that folds records across the stream into a state object using Power Fx, with optional grouping.</xs:documentation>
         </xs:annotation>
       </xs:element>
+      <xs:element name="Sort" type="SortStepType">
+        <xs:annotation>
+          <xs:documentation>Sorts all records reaching this step by a record field before passing them to subsequent steps.</xs:documentation>
+        </xs:annotation>
+      </xs:element>
       <xs:element name="Switch" type="SwitchStepType">
         <xs:annotation>
           <xs:documentation>Conditional routing step that evaluates worksheet boolean cells and dispatches records to matching branches.</xs:documentation>
@@ -365,16 +355,6 @@
           <xs:documentation>Output step that writes records to a CSV file.</xs:documentation>
         </xs:annotation>
       </xs:element>
-      <xs:element name="SqlOutput" type="SqlOutputStepType">
-        <xs:annotation>
-          <xs:documentation>Output step that inserts records into a database table or executes a parameterized SQL command.</xs:documentation>
-        </xs:annotation>
-      </xs:element>
-      <xs:element name="HttpOutput" type="HttpOutputStepType">
-        <xs:annotation>
-          <xs:documentation>Output step that sends records to an HTTP endpoint formatted as JSON, XML, or CSV.</xs:documentation>
-        </xs:annotation>
-      </xs:element>
       <xs:element name="JsonOutput" type="JsonOutputStepType">
         <xs:annotation>
           <xs:documentation>Output step that writes records to a JSON file.</xs:documentation>
@@ -385,11 +365,9 @@
           <xs:documentation>Output step that writes records to an XML file with customizable root and record element names.</xs:documentation>
         </xs:annotation>
       </xs:element>
-      <xs:element name="MemoryOutput" type="MemoryOutputStepType">
-        <xs:annotation>
-          <xs:documentation>Output step that collects records in memory for programmatic retrieval or testing.</xs:documentation>
-        </xs:annotation>
-      </xs:element>
+      <xs:element name="SqlProvider" type="SqlProviderStepType" />
+      <xs:element name="HttpProvider" type="HttpProviderStepType" />
+      <xs:element name="MemoryProvider" type="MemoryProviderStepType" />
     </xs:choice>
   </xs:complexType>
 
@@ -847,16 +825,6 @@
           <xs:documentation>Reads tabular records from a CSV file (legacy alias for CsvInput).</xs:documentation>
         </xs:annotation>
       </xs:enumeration>
-      <xs:enumeration value="SqlReader">
-        <xs:annotation>
-          <xs:documentation>Reads records by querying a database (legacy alias for SqlInput).</xs:documentation>
-        </xs:annotation>
-      </xs:enumeration>
-      <xs:enumeration value="HttpReader">
-        <xs:annotation>
-          <xs:documentation>Reads records by calling an HTTP endpoint (legacy alias for HttpInput).</xs:documentation>
-        </xs:annotation>
-      </xs:enumeration>
       <xs:enumeration value="JsonReader">
         <xs:annotation>
           <xs:documentation>Reads records from a JSON file (legacy alias for JsonInput).</xs:documentation>
@@ -913,14 +881,6 @@
     </xs:attribute>
   </xs:complexType>
 
-  <xs:complexType name="MemoryInputStepType">
-    <xs:annotation>
-      <xs:documentation>Reads rows supplied in-memory, such as rows passed from a parent RunIntegration step or programmatic execution.</xs:documentation>
-    </xs:annotation>
-    <xs:complexContent>
-      <xs:extension base="InputProviderCommonType" />
-    </xs:complexContent>
-  </xs:complexType>
   
   <xs:complexType name="CsvInputStepType">
     <xs:annotation>
@@ -942,107 +902,6 @@
     </xs:complexContent>
   </xs:complexType>
 
-  <xs:complexType name="SqlInputStepType">
-    <xs:annotation>
-      <xs:documentation>Reads database records by executing a SQL query, table select, or stored procedure.</xs:documentation>
-    </xs:annotation>
-    <xs:complexContent>
-      <xs:extension base="InputProviderCommonType">
-        <xs:choice minOccurs="0" maxOccurs="unbounded">
-          <xs:element name="Query" type="xs:string">
-            <xs:annotation>
-              <xs:documentation>SQL query or stored procedure command text (element form, supports field and secret interpolation).</xs:documentation>
-            </xs:annotation>
-          </xs:element>
-          <xs:element name="QueryFromField" type="xs:string">
-            <xs:annotation>
-              <xs:documentation>Name of the record field containing the SQL query text.</xs:documentation>
-            </xs:annotation>
-          </xs:element>
-          <xs:element name="SqlParam" type="SqlParamType">
-            <xs:annotation>
-              <xs:documentation>Parameterized SQL command parameter mapping.</xs:documentation>
-            </xs:annotation>
-          </xs:element>
-        </xs:choice>
-        <xs:attribute name="ConnectionString" type="xs:string" use="optional">
-          <xs:annotation>
-            <xs:documentation>Database connection string (supports '{{ secrets.SecretName }}' placeholders).</xs:documentation>
-          </xs:annotation>
-        </xs:attribute>
-        <xs:attribute name="ConnectionStringFromField" type="xs:string" use="optional">
-          <xs:annotation>
-            <xs:documentation>Name of the incoming record field containing the connection string.</xs:documentation>
-          </xs:annotation>
-        </xs:attribute>
-        <xs:attribute name="TableName" type="xs:string" use="optional">
-          <xs:annotation>
-            <xs:documentation>Database table name from which to select all records ('SELECT * FROM [TableName]').</xs:documentation>
-          </xs:annotation>
-        </xs:attribute>
-        <xs:attribute name="TableNameFromField" type="xs:string" use="optional">
-          <xs:annotation>
-            <xs:documentation>Name of the incoming record field containing the table name.</xs:documentation>
-          </xs:annotation>
-        </xs:attribute>
-        <xs:attribute name="Query" type="xs:string" use="optional">
-          <xs:annotation>
-            <xs:documentation>SQL query or stored procedure command text (attribute form).</xs:documentation>
-          </xs:annotation>
-        </xs:attribute>
-        <xs:attribute name="QueryFromField" type="xs:string" use="optional">
-          <xs:annotation>
-            <xs:documentation>Name of the incoming record field containing the SQL query text.</xs:documentation>
-          </xs:annotation>
-        </xs:attribute>
-        <xs:attribute name="CommandType" type="SqlCommandTypeType" use="optional" default="Text">
-          <xs:annotation>
-            <xs:documentation>Specifies whether the Query is standard SQL text ('Text') or a stored procedure name ('StoredProcedure'). Default is Text.</xs:documentation>
-          </xs:annotation>
-        </xs:attribute>
-      </xs:extension>
-    </xs:complexContent>
-  </xs:complexType>
-
-  <xs:complexType name="HttpInputStepType">
-    <xs:annotation>
-      <xs:documentation>Performs an HTTP request to an endpoint and extracts data records using a JSONPath expression.</xs:documentation>
-    </xs:annotation>
-    <xs:complexContent>
-      <xs:extension base="InputProviderCommonType">
-        <xs:attribute name="HttpConfiguration" type="xs:string" use="optional">
-          <xs:annotation>
-            <xs:documentation>Name of the HttpConfiguration defining the base URL, authentication, and default headers.</xs:documentation>
-          </xs:annotation>
-        </xs:attribute>
-        <xs:attribute name="Endpoint" type="xs:string" use="optional">
-          <xs:annotation>
-            <xs:documentation>Relative URL path for the HTTP request (supports '{{ input.FieldName }}' template interpolation).</xs:documentation>
-          </xs:annotation>
-        </xs:attribute>
-        <xs:attribute name="EndpointFromField" type="xs:string" use="optional">
-          <xs:annotation>
-            <xs:documentation>Name of the record field containing the relative endpoint URL.</xs:documentation>
-          </xs:annotation>
-        </xs:attribute>
-        <xs:attribute name="HttpMethod" type="xs:string" use="optional" default="GET">
-          <xs:annotation>
-            <xs:documentation>HTTP method verb (e.g., 'GET', 'POST'). Default is 'GET'.</xs:documentation>
-          </xs:annotation>
-        </xs:attribute>
-        <xs:attribute name="JsonPath" type="xs:string" use="optional" default="$">
-          <xs:annotation>
-            <xs:documentation>JSONPath expression selecting record objects or array from the HTTP JSON response body (default is '$').</xs:documentation>
-          </xs:annotation>
-        </xs:attribute>
-        <xs:attribute name="JsonPathFromField" type="xs:string" use="optional">
-          <xs:annotation>
-            <xs:documentation>Name of the record field containing the JSONPath expression.</xs:documentation>
-          </xs:annotation>
-        </xs:attribute>
-      </xs:extension>
-    </xs:complexContent>
-  </xs:complexType>
 
   <xs:complexType name="ServiceBusInputStepType">
     <xs:annotation>
@@ -1337,7 +1196,7 @@
 
   <xs:complexType name="RunIntegrationStepType">
     <xs:annotation>
-      <xs:documentation>Runs a child integration for each incoming record, supplying data to the child's first MemoryInput step.</xs:documentation>
+      <xs:documentation>Runs a child integration for each incoming record, supplying data to the child's first MemoryProvider step.</xs:documentation>
     </xs:annotation>
     <xs:attribute name="Id" type="xs:string" use="optional">
       <xs:annotation>
@@ -1450,6 +1309,27 @@
     </xs:attribute>
   </xs:complexType>
 
+  <xs:complexType name="SortStepType">
+    <xs:annotation>
+      <xs:documentation>Sorts records by a field at this point in the pipeline. Text is compared case-insensitively and numeric values numerically.</xs:documentation>
+    </xs:annotation>
+    <xs:attribute name="Id" type="xs:string" use="optional">
+      <xs:annotation>
+        <xs:documentation>Unique step identifier within the pipeline.</xs:documentation>
+      </xs:annotation>
+    </xs:attribute>
+    <xs:attribute name="Field" type="xs:string" use="required">
+      <xs:annotation>
+        <xs:documentation>Name of the record field used as the sort key.</xs:documentation>
+      </xs:annotation>
+    </xs:attribute>
+    <xs:attribute name="Descending" type="xs:boolean" use="optional" default="false">
+      <xs:annotation>
+        <xs:documentation>When true, sorts from highest to lowest; otherwise sorts from lowest to highest.</xs:documentation>
+      </xs:annotation>
+    </xs:attribute>
+  </xs:complexType>
+
   <xs:complexType name="SwitchBranchType">
     <xs:annotation>
       <xs:documentation>A conditional branch within a Switch step, executed when its associated worksheet WorkCell evaluates to true.</xs:documentation>
@@ -1480,16 +1360,6 @@
           <xs:documentation>Nested CsvOutput step executed within this branch.</xs:documentation>
         </xs:annotation>
       </xs:element>
-      <xs:element name="SqlOutput" type="SqlOutputStepType">
-        <xs:annotation>
-          <xs:documentation>Nested SqlOutput step executed within this branch.</xs:documentation>
-        </xs:annotation>
-      </xs:element>
-      <xs:element name="HttpOutput" type="HttpOutputStepType">
-        <xs:annotation>
-          <xs:documentation>Nested HttpOutput step executed within this branch.</xs:documentation>
-        </xs:annotation>
-      </xs:element>
       <xs:element name="JsonOutput" type="JsonOutputStepType">
         <xs:annotation>
           <xs:documentation>Nested JsonOutput step executed within this branch.</xs:documentation>
@@ -1500,11 +1370,9 @@
           <xs:documentation>Nested XmlOutput step executed within this branch.</xs:documentation>
         </xs:annotation>
       </xs:element>
-      <xs:element name="MemoryOutput" type="MemoryOutputStepType">
-        <xs:annotation>
-          <xs:documentation>Nested MemoryOutput step executed within this branch.</xs:documentation>
-        </xs:annotation>
-      </xs:element>
+      <xs:element name="SqlProvider" type="SqlProviderStepType" />
+      <xs:element name="HttpProvider" type="HttpProviderStepType" />
+      <xs:element name="MemoryProvider" type="MemoryProviderStepType" />
     </xs:choice>
     <xs:attribute name="WorkCell" type="xs:string" use="optional">
       <xs:annotation>
@@ -1550,16 +1418,6 @@
           <xs:documentation>Writes records to a CSV file (legacy alias for CsvOutput).</xs:documentation>
         </xs:annotation>
       </xs:enumeration>
-      <xs:enumeration value="SqlWriter">
-        <xs:annotation>
-          <xs:documentation>Writes records to a database (legacy alias for SqlOutput).</xs:documentation>
-        </xs:annotation>
-      </xs:enumeration>
-      <xs:enumeration value="HttpWriter">
-        <xs:annotation>
-          <xs:documentation>Sends records to an HTTP endpoint (legacy alias for HttpOutput).</xs:documentation>
-        </xs:annotation>
-      </xs:enumeration>
       <xs:enumeration value="JsonWriter">
         <xs:annotation>
           <xs:documentation>Writes records to a JSON file (legacy alias for JsonOutput).</xs:documentation>
@@ -1568,11 +1426,6 @@
       <xs:enumeration value="XmlWriter">
         <xs:annotation>
           <xs:documentation>Writes records to an XML file (legacy alias for XmlOutput).</xs:documentation>
-        </xs:annotation>
-      </xs:enumeration>
-      <xs:enumeration value="MemoryWriter">
-        <xs:annotation>
-          <xs:documentation>Captures records in memory (legacy alias for MemoryOutput).</xs:documentation>
         </xs:annotation>
       </xs:enumeration>
     </xs:restriction>
@@ -1829,112 +1682,6 @@
     </xs:complexContent>
   </xs:complexType>
 
-  <xs:complexType name="SqlOutputStepType">
-    <xs:annotation>
-      <xs:documentation>Writes output records to a relational database table or executes a parameterized command.</xs:documentation>
-    </xs:annotation>
-    <xs:complexContent>
-      <xs:extension base="OutputProviderCommonType">
-        <xs:choice minOccurs="0" maxOccurs="unbounded">
-          <xs:element name="TableName" type="xs:string">
-            <xs:annotation>
-              <xs:documentation>Target database table name for insert operations (element form).</xs:documentation>
-            </xs:annotation>
-          </xs:element>
-          <xs:element name="TableNameFromField" type="xs:string">
-            <xs:annotation>
-              <xs:documentation>Field name to dynamically bind the database table name.</xs:documentation>
-            </xs:annotation>
-          </xs:element>
-          <xs:element name="Query" type="xs:string">
-            <xs:annotation>
-              <xs:documentation>SQL insert/update statement or stored procedure name (element form).</xs:documentation>
-            </xs:annotation>
-          </xs:element>
-          <xs:element name="QueryFromField" type="xs:string">
-            <xs:annotation>
-              <xs:documentation>Field name to dynamically bind the SQL query text.</xs:documentation>
-            </xs:annotation>
-          </xs:element>
-          <xs:element name="SqlParam" type="SqlParamType">
-            <xs:annotation>
-              <xs:documentation>Parameter binding for the SQL command.</xs:documentation>
-            </xs:annotation>
-          </xs:element>
-        </xs:choice>
-        <xs:attribute name="ConnectionString" type="xs:string" use="optional">
-          <xs:annotation>
-            <xs:documentation>Database connection string (supports '{{ secrets.SecretName }}' placeholders).</xs:documentation>
-          </xs:annotation>
-        </xs:attribute>
-        <xs:attribute name="ConnectionStringFromField" type="xs:string" use="optional">
-          <xs:annotation>
-            <xs:documentation>Name of the record field containing the connection string.</xs:documentation>
-          </xs:annotation>
-        </xs:attribute>
-        <xs:attribute name="TableName" type="xs:string" use="optional">
-          <xs:annotation>
-            <xs:documentation>Target database table name for insert operations (attribute form).</xs:documentation>
-          </xs:annotation>
-        </xs:attribute>
-        <xs:attribute name="TableNameFromField" type="xs:string" use="optional">
-          <xs:annotation>
-            <xs:documentation>Name of the record field containing the table name.</xs:documentation>
-          </xs:annotation>
-        </xs:attribute>
-        <xs:attribute name="Query" type="xs:string" use="optional">
-          <xs:annotation>
-            <xs:documentation>SQL insert/update statement or stored procedure name (attribute form).</xs:documentation>
-          </xs:annotation>
-        </xs:attribute>
-        <xs:attribute name="QueryFromField" type="xs:string" use="optional">
-          <xs:annotation>
-            <xs:documentation>Name of the record field containing the SQL query text.</xs:documentation>
-          </xs:annotation>
-        </xs:attribute>
-        <xs:attribute name="CommandType" type="SqlCommandTypeType" use="optional" default="Text">
-          <xs:annotation>
-            <xs:documentation>Specifies whether the Query is standard SQL text ('Text') or a stored procedure name ('StoredProcedure'). Default is Text.</xs:documentation>
-          </xs:annotation>
-        </xs:attribute>
-      </xs:extension>
-    </xs:complexContent>
-  </xs:complexType>
-
-  <xs:complexType name="HttpOutputStepType">
-    <xs:annotation>
-      <xs:documentation>Sends output records to an HTTP endpoint formatted as JSON, XML, or CSV payloads.</xs:documentation>
-    </xs:annotation>
-    <xs:complexContent>
-      <xs:extension base="OutputProviderCommonType">
-        <xs:attribute name="HttpConfiguration" type="xs:string" use="optional">
-          <xs:annotation>
-            <xs:documentation>Name of the HttpConfiguration defining the base URL, authentication, and default headers.</xs:documentation>
-          </xs:annotation>
-        </xs:attribute>
-        <xs:attribute name="Endpoint" type="xs:string" use="optional">
-          <xs:annotation>
-            <xs:documentation>Relative URL path for the HTTP request (supports '{{ input.FieldName }}' template interpolation).</xs:documentation>
-          </xs:annotation>
-        </xs:attribute>
-        <xs:attribute name="EndpointFromField" type="xs:string" use="optional">
-          <xs:annotation>
-            <xs:documentation>Name of the record field containing the relative endpoint URL.</xs:documentation>
-          </xs:annotation>
-        </xs:attribute>
-        <xs:attribute name="HttpMethod" type="xs:string" use="optional" default="POST">
-          <xs:annotation>
-            <xs:documentation>HTTP method verb (e.g., 'POST', 'PUT', 'PATCH'). Default is 'POST'.</xs:documentation>
-          </xs:annotation>
-        </xs:attribute>
-        <xs:attribute name="PayloadFormat" type="HttpPayloadFormatType" use="optional" default="Json">
-          <xs:annotation>
-            <xs:documentation>Format of the HTTP request payload ('Json', 'Xml', or 'Csv'). Default is 'Json'.</xs:documentation>
-          </xs:annotation>
-        </xs:attribute>
-      </xs:extension>
-    </xs:complexContent>
-  </xs:complexType>
 
   <xs:complexType name="JsonOutputStepType">
     <xs:annotation>
@@ -1996,12 +1743,51 @@
     </xs:complexContent>
   </xs:complexType>
 
-  <xs:complexType name="MemoryOutputStepType">
-    <xs:annotation>
-      <xs:documentation>Captures output records in-memory for testing, debugging, or programmatic inspection.</xs:documentation>
-    </xs:annotation>
+
+  <xs:complexType name="ExternalProviderStepCommonType">
+    <xs:choice minOccurs="0" maxOccurs="unbounded">
+      <xs:element name="MockCsv" type="MockDataType" minOccurs="0" maxOccurs="unbounded" />
+      <xs:element name="MockData" type="MockDataType" minOccurs="0" maxOccurs="unbounded" />
+      <xs:element name="MockDataSources" type="MockDataSourcesType" minOccurs="0" />
+    </xs:choice>
+    <xs:attribute name="Id" type="xs:string" use="optional" />
+    <xs:attribute name="MockCsvFilePath" type="xs:string" use="optional" />
+  </xs:complexType>
+
+  <xs:complexType name="SqlProviderStepType">
     <xs:complexContent>
-      <xs:extension base="OutputProviderCommonType" />
+      <xs:extension base="ExternalProviderStepCommonType">
+        <xs:sequence>
+          <xs:element name="Query" type="xs:string" minOccurs="0" />
+          <xs:element name="SqlParam" type="SqlParamType" minOccurs="0" maxOccurs="unbounded" />
+        </xs:sequence>
+        <xs:attribute name="ConnectionString" type="xs:string" use="optional" />
+        <xs:attribute name="ConnectionStringFromField" type="xs:string" use="optional" />
+        <xs:attribute name="TableName" type="xs:string" use="optional" />
+        <xs:attribute name="TableNameFromField" type="xs:string" use="optional" />
+        <xs:attribute name="QueryFromField" type="xs:string" use="optional" />
+        <xs:attribute name="CommandType" type="SqlCommandTypeType" use="optional" />
+      </xs:extension>
+    </xs:complexContent>
+  </xs:complexType>
+
+  <xs:complexType name="HttpProviderStepType">
+    <xs:complexContent>
+      <xs:extension base="ExternalProviderStepCommonType">
+        <xs:attribute name="HttpConfiguration" type="xs:string" use="optional" />
+        <xs:attribute name="Endpoint" type="xs:string" use="optional" />
+        <xs:attribute name="EndpointFromField" type="xs:string" use="optional" />
+        <xs:attribute name="HttpMethod" type="xs:string" use="optional" />
+        <xs:attribute name="JsonPath" type="xs:string" use="optional" />
+        <xs:attribute name="JsonPathFromField" type="xs:string" use="optional" />
+        <xs:attribute name="PayloadFormat" type="HttpPayloadFormatType" use="optional" />
+      </xs:extension>
+    </xs:complexContent>
+  </xs:complexType>
+
+  <xs:complexType name="MemoryProviderStepType">
+    <xs:complexContent>
+      <xs:extension base="ExternalProviderStepCommonType" />
     </xs:complexContent>
   </xs:complexType>
 

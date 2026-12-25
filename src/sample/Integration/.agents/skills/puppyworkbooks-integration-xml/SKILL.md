@@ -226,7 +226,7 @@ For `<HttpInput>`, provide mock JSON inline or via file path:
 
 ## Verification Using the CLI Tool
 
-The `puppyworkbooks` CLI executable is available directly in the system's PATH.
+The `puppyworkbooks.cli` CLI executable is available directly in the system's PATH.
 
 ### Running Integrations in Mock Mode
 Run the integration with mock data enabled for all steps or selected steps, and inspect per-step execution with `--debug`:

@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <Integration xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="schemas/Integration.xsd" Name="Switch branches">
     <Steps>
-        <IOInput Id="input" Kind="CSVReader" FilePath="Input1.csv" />
+        <CsvInput Id="input" FilePath="Input1.csv" />
         <Switch Id="choose">
             <Worksheet>
                 <Cells>
