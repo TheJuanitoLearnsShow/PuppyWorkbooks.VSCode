@@ -7,8 +7,25 @@
         minimum, mean, and maximum temperature per weather station.
     ]]></Comments>
     <Steps>
-        <IOInput Id="input" Kind="CSVReader" FilePath="station-readings.csv"/>
-        <Reduce Id="station-temperature-summary" GroupByField="Name" OutputField="State">
+        <IOInput Id="input" Kind="CSVReader" FilePath="Integration/1bc/station-readings.csv"/>
+        <Map Id="prepare-station-name">
+            <Worksheet>
+                <Name>Prepare station data</Name>
+                <Cells>
+                    <WorkCell>
+                        <Id>1</Id>
+                        <Name>StationName</Name>
+                        <Formula>Substitute(Substitute(InputRecord.Name, Char(92), &quot;&quot;), &quot;u0027&quot;, &quot;'&quot;)</Formula>
+                    </WorkCell>
+                    <WorkCell>
+                        <Id>2</Id>
+                        <Name>Temperature</Name>
+                        <Formula>InputRecord.Temperature</Formula>
+                    </WorkCell>
+                </Cells>
+            </Worksheet>
+        </Map>
+        <Reduce Id="station-temperature-summary" GroupByField="StationName" OutputField="State">
             <InitialStateJson>""</InitialStateJson>
             <Worksheet>
                 <Name>Station temperature summary</Name>
@@ -24,36 +41,35 @@
         <Map Id="format-station-summary">
             <Worksheet>
                 <Name>Format station summary</Name>
-                <Variables>
-                    <Variable>
-                        <Key>Name</Key>
-                        <Value>Blank()</Value>
-                    </Variable>
-                </Variables>
                 <Cells>
                     <WorkCell>
                         <Id>1</Id>
                         <Name>Name</Name>
-                        <Formula>Substitute(Substitute(InputRecord.Name, Char(92), &quot;&quot;), &quot;u0027&quot;, &quot;'&quot;)</Formula>
+                        <Formula>Substitute(Substitute(InputRecord.StationName, Char(92), &quot;&quot;), &quot;u0027&quot;, &quot;'&quot;)</Formula>
                     </WorkCell>
                     <WorkCell>
                         <Id>2</Id>
+                        <Name>StationName</Name>
+                        <Formula>InputRecord.StationName</Formula>
+                    </WorkCell>
+                    <WorkCell>
+                        <Id>3</Id>
                         <Name>Min</Name>
                         <Formula>Value(Index(Split(InputRecord.State, &quot;|&quot;), 1).Value)</Formula>
                     </WorkCell>
                     <WorkCell>
-                        <Id>3</Id>
+                        <Id>4</Id>
                         <Name>Mean</Name>
                         <Formula>Round(Value(Index(Split(InputRecord.State, &quot;|&quot;), 3).Value) / Value(Index(Split(InputRecord.State, &quot;|&quot;), 4).Value), 1)</Formula>
                     </WorkCell>
                     <WorkCell>
-                        <Id>4</Id>
+                        <Id>5</Id>
                         <Name>Max</Name>
                         <Formula>Value(Index(Split(InputRecord.State, &quot;|&quot;), 2).Value)</Formula>
                     </WorkCell>
                 </Cells>
             </Worksheet>
         </Map>
-        <IOOutput Id="output" Kind="CSVWriter" FilePath="Output1.csv"/>
+        <IOOutput Id="output" Kind="CSVWriter" FilePath="Integration/1bc/Output1.csv"/>
     </Steps>
 </Integration>
