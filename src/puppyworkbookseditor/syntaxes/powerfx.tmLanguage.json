@@ -36,7 +36,7 @@
           "patterns": [
             {
               "name": "constant.character.escape.powerfx",
-              "match": "\\\\."
+              "match": "\"\""
             }
           ]
         }
@@ -47,7 +47,7 @@
       "patterns": [
         {
           "name": "constant.numeric.powerfx",
-          "match": "\\b\\d+(\\.\\d+)?\\b"
+          "match": "(?<![A-Za-z0-9_])(?:\\d+(?:\\.\\d*)?|\\.\\d+)(?:[eE][+-]?\\d+)?%?(?![A-Za-z0-9_])"
         }
       ]
     },
@@ -56,7 +56,7 @@
       "patterns": [
         {
           "name": "keyword.control.powerfx",
-          "match": "\\b(If|Switch|With|Let|As|ThisRecord|Self|Parent|true|false|Blank|Error|Collect|ClearCollect|Set|UpdateContext)\\b"
+          "match": "(?i)\\b(If|Switch|With|Let|As|ThisRecord|Self|Parent|true|false|Blank|Empty|Error|Collect|ClearCollect|Set|UpdateContext|And|Or|Not|in|exactin)\\b"
         }
       ]
     },
@@ -65,7 +65,7 @@
       "patterns": [
         {
           "name": "keyword.operator.powerfx",
-          "match": "(\\+|\\-|\\*|\\/|\\^|&&|\\|\\||=|<>|<=|>=|<|>|!)"
+          "match": "(\\band\\b|\\bor\\b|\\bnot\\b|\\bin\\b|\\bexactin\\b|&&|\\|\\||<>|<=|>=|[+\\-*/^&%=<>!])"
         }
       ]
     },
@@ -74,7 +74,7 @@
       "patterns": [
         {
           "name": "support.function.powerfx",
-          "match": "\\b(Sum|Filter|LookUp|Patch|Collect|Clear|UpdateContext|Navigate|Rand|Text|Value|CountRows|CountIf|Sort|SortByColumns|AddColumns|DropColumns|RenameColumns|ShowColumns|Search|Concat|Split|Left|Right|Mid|Upper|Lower|Trim|Len|IsBlank|IsError|Coalesce|Sequence|Table|First|Last|Defaults)\\b(?=\\s*\\()"
+          "match": "(?i)\\b(Abs|Acos|Acot|AddColumns|And|Asin|AsType|Atan|Atan2|Average|Blank|Boolean|Char|Clear|ClearCollect|Coalesce|Collect|ColorFade|ColorValue|Column|ColumnNames|Concat|Concatenate|Cos|Cot|Count|CountA|CountIf|CountRows|Date|DateAdd|DateDiff|DateTime|DateTimeValue|DateValue|Day|Dec2Hex|Decimal|Degrees|Distinct|DropColumns|EDate|Empty|EncodeHTML|EncodeUrl|EndsWith|EOMonth|Error|Exit|Exp|Filter|Find|First|FirstN|Float|ForAll|GUID|Help|Hex2Dec|Hour|If|IfError|Index|Int|IsBlank|IsBlankOrError|IsEmpty|IsError|IsMatch|IsNumeric|IsToday|JSON|Language|Last|LastN|Left|Len|Ln|Log|LookUp|Lower|Match|MatchAll|Max|Mid|Min|Minute|Mod|Month|Not|Notify|Now|Or|ParseJSON|Patch|Pi|PlainText|Power|Proper|Radians|Rand|RandBetween|Refresh|Remove|RenameColumns|Replace|RGBA|Right|Round|RoundDown|RoundUp|Search|Second|Sequence|Set|ShowColumns|Shuffle|Sin|Sort|SortByColumns|Split|Sqrt|StartsWith|StdevP|Substitute|Sum|Summarize|Switch|Table|Tan|Text|Time|TimeValue|TimeZoneOffset|Today|Trace|Trim|TrimEnds|Trunc|UniChar|Upper|Value|VarP|Weekday|WeekNum|With|Year)\\b(?=\\s*\\()"
         }
       ]
     },
@@ -84,6 +84,17 @@
         {
           "name": "variable.other.powerfx",
           "match": "\\b[A-Za-z_][A-Za-z0-9_]*\\b"
+        },
+        {
+          "name": "variable.other.quoted.powerfx",
+          "begin": "'",
+          "end": "'",
+          "patterns": [
+            {
+              "name": "constant.character.escape.powerfx",
+              "match": "''"
+            }
+          ]
         },
         {
           "name": "variable.other.property.powerfx",
@@ -105,6 +116,14 @@
         {
           "name": "punctuation.section.parens.end.powerfx",
           "match": "\\)"
+        },
+        {
+          "name": "punctuation.section.brackets.powerfx",
+          "match": "[\\[\\]{}]"
+        },
+        {
+          "name": "punctuation.separator.powerfx",
+          "match": "[;:.@]"
         }
       ]
     }

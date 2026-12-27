@@ -7,7 +7,7 @@
         minimum, mean, and maximum temperature per weather station.
     ]]></Comments>
     <Steps>
-        <IOInput Id="input" Kind="CSVReader" FilePath="Integration/1bc/station-readings.csv"/>
+        <CsvInput Id="input" FilePath="Integration/1bc/station-readings.csv"/>
         <Map Id="prepare-station-name">
             <Worksheet>
                 <Name>Prepare station data</Name>
@@ -70,6 +70,6 @@
                 </Cells>
             </Worksheet>
         </Map>
-        <IOOutput Id="output" Kind="CSVWriter" FilePath="Integration/1bc/Output1.csv"/>
+        <CsvOutput Id="output" FilePath="Integration/1bc/Output1.csv"/>
     </Steps>
 </Integration>

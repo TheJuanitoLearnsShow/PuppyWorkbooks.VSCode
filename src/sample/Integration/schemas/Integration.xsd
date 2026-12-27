@@ -285,11 +285,7 @@
       <xs:documentation>Ordered collection of integration steps executed sequentially in declaration order.</xs:documentation>
     </xs:annotation>
     <xs:choice minOccurs="0" maxOccurs="unbounded">
-      <xs:element name="IOInput" type="InputStepType">
-        <xs:annotation>
-          <xs:documentation>Generic or legacy input step specifying provider kind via the 'Kind' attribute.</xs:documentation>
-        </xs:annotation>
-      </xs:element>
+     
       <xs:element name="CsvInput" type="CsvInputStepType">
         <xs:annotation>
           <xs:documentation>Input step that reads tabular data from a CSV file.</xs:documentation>
@@ -345,11 +341,7 @@
           <xs:documentation>Conditional routing step that evaluates worksheet boolean cells and dispatches records to matching branches.</xs:documentation>
         </xs:annotation>
       </xs:element>
-      <xs:element name="IOOutput" type="OutputStepType">
-        <xs:annotation>
-          <xs:documentation>Generic or legacy output step specifying provider kind via the 'Kind' attribute.</xs:documentation>
-        </xs:annotation>
-      </xs:element>
+      
       <xs:element name="CsvOutput" type="CsvOutputStepType">
         <xs:annotation>
           <xs:documentation>Output step that writes records to a CSV file.</xs:documentation>
@@ -578,45 +570,10 @@
           <xs:documentation>Relative or absolute path to an external worksheet XML file.</xs:documentation>
         </xs:annotation>
       </xs:element>
-      <xs:element name="Path" type="xs:string" minOccurs="0">
-        <xs:annotation>
-          <xs:documentation>Alias for FilePath.</xs:documentation>
-        </xs:annotation>
-      </xs:element>
-      <xs:element name="Filename" type="xs:string" minOccurs="0">
-        <xs:annotation>
-          <xs:documentation>Alias for FilePath.</xs:documentation>
-        </xs:annotation>
-      </xs:element>
-      <xs:element name="FileName" type="xs:string" minOccurs="0">
-        <xs:annotation>
-          <xs:documentation>Alias for FilePath.</xs:documentation>
-        </xs:annotation>
-      </xs:element>
     </xs:sequence>
     <xs:attribute name="FilePath" type="xs:string" use="optional">
       <xs:annotation>
         <xs:documentation>Path to an external worksheet XML file (canonical attribute form).</xs:documentation>
-      </xs:annotation>
-    </xs:attribute>
-    <xs:attribute name="Path" type="xs:string" use="optional">
-      <xs:annotation>
-        <xs:documentation>Alias attribute for FilePath.</xs:documentation>
-      </xs:annotation>
-    </xs:attribute>
-    <xs:attribute name="File" type="xs:string" use="optional">
-      <xs:annotation>
-        <xs:documentation>Alias attribute for FilePath.</xs:documentation>
-      </xs:annotation>
-    </xs:attribute>
-    <xs:attribute name="Filename" type="xs:string" use="optional">
-      <xs:annotation>
-        <xs:documentation>Alias attribute for FilePath.</xs:documentation>
-      </xs:annotation>
-    </xs:attribute>
-    <xs:attribute name="FileName" type="xs:string" use="optional">
-      <xs:annotation>
-        <xs:documentation>Alias attribute for FilePath.</xs:documentation>
       </xs:annotation>
     </xs:attribute>
   </xs:complexType>
@@ -635,39 +592,9 @@
           <xs:documentation>Identifier or scenario name of the mock data source.</xs:documentation>
         </xs:annotation>
       </xs:element>
-      <xs:element name="Key" type="xs:string" minOccurs="0">
-        <xs:annotation>
-          <xs:documentation>Alias for Name/Scenario identifier.</xs:documentation>
-        </xs:annotation>
-      </xs:element>
-      <xs:element name="Scenario" type="xs:string" minOccurs="0">
-        <xs:annotation>
-          <xs:documentation>Name of the test scenario matching the '--scenario' CLI flag.</xs:documentation>
-        </xs:annotation>
-      </xs:element>
-      <xs:element name="ScenarioName" type="xs:string" minOccurs="0">
-        <xs:annotation>
-          <xs:documentation>Alias for Scenario name.</xs:documentation>
-        </xs:annotation>
-      </xs:element>
       <xs:element name="FilePath" type="xs:string" minOccurs="0">
         <xs:annotation>
           <xs:documentation>Path to an external mock data file (CSV, JSON, XML).</xs:documentation>
-        </xs:annotation>
-      </xs:element>
-      <xs:element name="Path" type="xs:string" minOccurs="0">
-        <xs:annotation>
-          <xs:documentation>Alias for FilePath.</xs:documentation>
-        </xs:annotation>
-      </xs:element>
-      <xs:element name="Filename" type="xs:string" minOccurs="0">
-        <xs:annotation>
-          <xs:documentation>Alias for FilePath.</xs:documentation>
-        </xs:annotation>
-      </xs:element>
-      <xs:element name="FileName" type="xs:string" minOccurs="0">
-        <xs:annotation>
-          <xs:documentation>Alias for FilePath.</xs:documentation>
         </xs:annotation>
       </xs:element>
       <xs:element name="Content" type="xs:string" minOccurs="0">
@@ -681,94 +608,14 @@
         <xs:documentation>Identifier or scenario name for the mock data source.</xs:documentation>
       </xs:annotation>
     </xs:attribute>
-    <xs:attribute name="Key" type="xs:string" use="optional">
-      <xs:annotation>
-        <xs:documentation>Alias for Name attribute.</xs:documentation>
-      </xs:annotation>
-    </xs:attribute>
-    <xs:attribute name="Scenario" type="xs:string" use="optional">
-      <xs:annotation>
-        <xs:documentation>Name of the test scenario matching the '--scenario' CLI flag.</xs:documentation>
-      </xs:annotation>
-    </xs:attribute>
-    <xs:attribute name="ScenarioName" type="xs:string" use="optional">
-      <xs:annotation>
-        <xs:documentation>Alias for Scenario attribute.</xs:documentation>
-      </xs:annotation>
-    </xs:attribute>
-    <xs:attribute name="Id" type="xs:string" use="optional">
-      <xs:annotation>
-        <xs:documentation>Identifier for the mock data entry.</xs:documentation>
-      </xs:annotation>
-    </xs:attribute>
     <xs:attribute name="FilePath" type="xs:string" use="optional">
       <xs:annotation>
         <xs:documentation>Path to an external mock data file.</xs:documentation>
       </xs:annotation>
     </xs:attribute>
-    <xs:attribute name="Path" type="xs:string" use="optional">
-      <xs:annotation>
-        <xs:documentation>Alias attribute for FilePath.</xs:documentation>
-      </xs:annotation>
-    </xs:attribute>
-    <xs:attribute name="File" type="xs:string" use="optional">
-      <xs:annotation>
-        <xs:documentation>Alias attribute for FilePath.</xs:documentation>
-      </xs:annotation>
-    </xs:attribute>
-    <xs:attribute name="Filename" type="xs:string" use="optional">
-      <xs:annotation>
-        <xs:documentation>Alias attribute for FilePath.</xs:documentation>
-      </xs:annotation>
-    </xs:attribute>
-    <xs:attribute name="FileName" type="xs:string" use="optional">
-      <xs:annotation>
-        <xs:documentation>Alias attribute for FilePath.</xs:documentation>
-      </xs:annotation>
-    </xs:attribute>
-    <xs:attribute name="MockCsvFilePath" type="xs:string" use="optional">
-      <xs:annotation>
-        <xs:documentation>Path to an external mock CSV file.</xs:documentation>
-      </xs:annotation>
-    </xs:attribute>
-    <xs:attribute name="MockFilePath" type="xs:string" use="optional">
-      <xs:annotation>
-        <xs:documentation>Path to an external mock data file.</xs:documentation>
-      </xs:annotation>
-    </xs:attribute>
-    <xs:attribute name="MockDataFilePath" type="xs:string" use="optional">
-      <xs:annotation>
-        <xs:documentation>Path to an external mock data file.</xs:documentation>
-      </xs:annotation>
-    </xs:attribute>
-    <xs:attribute name="MockPath" type="xs:string" use="optional">
-      <xs:annotation>
-        <xs:documentation>Path to an external mock data file.</xs:documentation>
-      </xs:annotation>
-    </xs:attribute>
-    <xs:attribute name="MockCsv" type="xs:string" use="optional">
-      <xs:annotation>
-        <xs:documentation>Inline mock CSV text content.</xs:documentation>
-      </xs:annotation>
-    </xs:attribute>
     <xs:attribute name="Content" type="xs:string" use="optional">
       <xs:annotation>
         <xs:documentation>Inline raw text mock payload content.</xs:documentation>
-      </xs:annotation>
-    </xs:attribute>
-    <xs:attribute name="RawText" type="xs:string" use="optional">
-      <xs:annotation>
-        <xs:documentation>Inline raw text mock payload content.</xs:documentation>
-      </xs:annotation>
-    </xs:attribute>
-    <xs:attribute name="Text" type="xs:string" use="optional">
-      <xs:annotation>
-        <xs:documentation>Inline raw text mock payload content.</xs:documentation>
-      </xs:annotation>
-    </xs:attribute>
-    <xs:attribute name="Value" type="xs:string" use="optional">
-      <xs:annotation>
-        <xs:documentation>Inline mock data value string.</xs:documentation>
       </xs:annotation>
     </xs:attribute>
   </xs:complexType>
@@ -814,34 +661,6 @@
   <!-- ========================================================================= -->
   <!-- Input Step Types                                                          -->
   <!-- ========================================================================= -->
-
-  <xs:simpleType name="InputKindType">
-    <xs:annotation>
-      <xs:documentation>Enumeration of legacy input provider kinds used with the 'IOInput' element.</xs:documentation>
-    </xs:annotation>
-    <xs:restriction base="xs:string">
-      <xs:enumeration value="CSVReader">
-        <xs:annotation>
-          <xs:documentation>Reads tabular records from a CSV file (legacy alias for CsvInput).</xs:documentation>
-        </xs:annotation>
-      </xs:enumeration>
-      <xs:enumeration value="JsonReader">
-        <xs:annotation>
-          <xs:documentation>Reads records from a JSON file (legacy alias for JsonInput).</xs:documentation>
-        </xs:annotation>
-      </xs:enumeration>
-      <xs:enumeration value="XmlReader">
-        <xs:annotation>
-          <xs:documentation>Reads records from an XML file (legacy alias for XmlInput).</xs:documentation>
-        </xs:annotation>
-      </xs:enumeration>
-      <xs:enumeration value="FileSystemReader">
-        <xs:annotation>
-          <xs:documentation>Enumerates files in a directory (legacy alias for FileSystemInput).</xs:documentation>
-        </xs:annotation>
-      </xs:enumeration>
-    </xs:restriction>
-  </xs:simpleType>
 
   <xs:complexType name="InputProviderCommonType">
     <xs:annotation>
@@ -1038,158 +857,6 @@
     </xs:complexContent>
   </xs:complexType>
 
-  <xs:complexType name="InputStepType">
-    <xs:annotation>
-      <xs:documentation>Legacy unified input step structure supporting all input reader kinds via the 'Kind' attribute.</xs:documentation>
-    </xs:annotation>
-    <xs:complexContent>
-      <xs:extension base="InputProviderCommonType">
-        <xs:choice minOccurs="0" maxOccurs="unbounded">
-          <xs:element name="Query" type="xs:string">
-            <xs:annotation>
-              <xs:documentation>SQL query or stored procedure command text.</xs:documentation>
-            </xs:annotation>
-          </xs:element>
-          <xs:element name="QueryFromField" type="xs:string">
-            <xs:annotation>
-              <xs:documentation>Field name to dynamically bind SQL query text.</xs:documentation>
-            </xs:annotation>
-          </xs:element>
-          <xs:element name="SqlParam" type="SqlParamType">
-            <xs:annotation>
-              <xs:documentation>SQL command parameter binding.</xs:documentation>
-            </xs:annotation>
-          </xs:element>
-        </xs:choice>
-        <xs:attribute name="Kind" type="InputKindType" use="optional">
-          <xs:annotation>
-            <xs:documentation>Specifies the input reader provider kind (e.g., CSVReader, SqlReader, HttpReader, JsonReader, XmlReader, FileSystemReader).</xs:documentation>
-          </xs:annotation>
-        </xs:attribute>
-        <xs:attribute name="FilePath" type="xs:string" use="optional">
-          <xs:annotation>
-            <xs:documentation>File path or directory path for file-based input readers.</xs:documentation>
-          </xs:annotation>
-        </xs:attribute>
-        <xs:attribute name="FilePathFromField" type="xs:string" use="optional">
-          <xs:annotation>
-            <xs:documentation>Field name to dynamically bind the file path.</xs:documentation>
-          </xs:annotation>
-        </xs:attribute>
-        <xs:attribute name="ConnectionString" type="xs:string" use="optional">
-          <xs:annotation>
-            <xs:documentation>Connection string for database or service bus readers.</xs:documentation>
-          </xs:annotation>
-        </xs:attribute>
-        <xs:attribute name="ConnectionStringFromField" type="xs:string" use="optional">
-          <xs:annotation>
-            <xs:documentation>Field name to dynamically bind the connection string.</xs:documentation>
-          </xs:annotation>
-        </xs:attribute>
-        <xs:attribute name="TableName" type="xs:string" use="optional">
-          <xs:annotation>
-            <xs:documentation>Database table name for SQL input.</xs:documentation>
-          </xs:annotation>
-        </xs:attribute>
-        <xs:attribute name="TableNameFromField" type="xs:string" use="optional">
-          <xs:annotation>
-            <xs:documentation>Field name to dynamically bind the table name.</xs:documentation>
-          </xs:annotation>
-        </xs:attribute>
-        <xs:attribute name="Query" type="xs:string" use="optional">
-          <xs:annotation>
-            <xs:documentation>SQL query or stored procedure command text.</xs:documentation>
-          </xs:annotation>
-        </xs:attribute>
-        <xs:attribute name="QueryFromField" type="xs:string" use="optional">
-          <xs:annotation>
-            <xs:documentation>Field name to dynamically bind the SQL query text.</xs:documentation>
-          </xs:annotation>
-        </xs:attribute>
-        <xs:attribute name="CommandType" type="SqlCommandTypeType" use="optional" default="Text">
-          <xs:annotation>
-            <xs:documentation>SQL command type ('Text' or 'StoredProcedure'). Default is Text.</xs:documentation>
-          </xs:annotation>
-        </xs:attribute>
-        <xs:attribute name="HttpConfiguration" type="xs:string" use="optional">
-          <xs:annotation>
-            <xs:documentation>Referenced HttpConfiguration name for HTTP input.</xs:documentation>
-          </xs:annotation>
-        </xs:attribute>
-        <xs:attribute name="Endpoint" type="xs:string" use="optional">
-          <xs:annotation>
-            <xs:documentation>Relative endpoint URL for HTTP input.</xs:documentation>
-          </xs:annotation>
-        </xs:attribute>
-        <xs:attribute name="EndpointFromField" type="xs:string" use="optional">
-          <xs:annotation>
-            <xs:documentation>Field name to dynamically bind the HTTP endpoint URL.</xs:documentation>
-          </xs:annotation>
-        </xs:attribute>
-        <xs:attribute name="HttpMethod" type="xs:string" use="optional" default="GET">
-          <xs:annotation>
-            <xs:documentation>HTTP method verb (default 'GET').</xs:documentation>
-          </xs:annotation>
-        </xs:attribute>
-        <xs:attribute name="JsonPath" type="xs:string" use="optional" default="$">
-          <xs:annotation>
-            <xs:documentation>JSONPath expression for JSON or HTTP input (default '$').</xs:documentation>
-          </xs:annotation>
-        </xs:attribute>
-        <xs:attribute name="JsonPathFromField" type="xs:string" use="optional">
-          <xs:annotation>
-            <xs:documentation>Field name to dynamically bind the JSONPath expression.</xs:documentation>
-          </xs:annotation>
-        </xs:attribute>
-        <xs:attribute name="TopicName" type="xs:string" use="optional">
-          <xs:annotation>
-            <xs:documentation>Service Bus topic name.</xs:documentation>
-          </xs:annotation>
-        </xs:attribute>
-        <xs:attribute name="TopicNameFromField" type="xs:string" use="optional">
-          <xs:annotation>
-            <xs:documentation>Field name to dynamically bind the Service Bus topic name.</xs:documentation>
-          </xs:annotation>
-        </xs:attribute>
-        <xs:attribute name="SubscriptionName" type="xs:string" use="optional">
-          <xs:annotation>
-            <xs:documentation>Service Bus subscription name.</xs:documentation>
-          </xs:annotation>
-        </xs:attribute>
-        <xs:attribute name="SubscriptionNameFromField" type="xs:string" use="optional">
-          <xs:annotation>
-            <xs:documentation>Field name to dynamically bind the Service Bus subscription name.</xs:documentation>
-          </xs:annotation>
-        </xs:attribute>
-        <xs:attribute name="XmlItemElement" type="xs:string" use="optional">
-          <xs:annotation>
-            <xs:documentation>Repeating element tag name for XML input.</xs:documentation>
-          </xs:annotation>
-        </xs:attribute>
-        <xs:attribute name="XmlItemElementFromField" type="xs:string" use="optional">
-          <xs:annotation>
-            <xs:documentation>Field name to dynamically bind the XML item element tag name.</xs:documentation>
-          </xs:annotation>
-        </xs:attribute>
-        <xs:attribute name="AddFileSizeField" type="xs:boolean" use="optional">
-          <xs:annotation>
-            <xs:documentation>Whether to include the FileSize field in FileSystem input.</xs:documentation>
-          </xs:annotation>
-        </xs:attribute>
-        <xs:attribute name="AddCreatedOnDate" type="xs:boolean" use="optional">
-          <xs:annotation>
-            <xs:documentation>Whether to include the CreatedOn field in FileSystem input.</xs:documentation>
-          </xs:annotation>
-        </xs:attribute>
-        <xs:attribute name="AddLastModifiedDateField" type="xs:boolean" use="optional">
-          <xs:annotation>
-            <xs:documentation>Whether to include the LastModified field in FileSystem input.</xs:documentation>
-          </xs:annotation>
-        </xs:attribute>
-      </xs:extension>
-    </xs:complexContent>
-  </xs:complexType>
-
   <!-- ========================================================================= -->
   <!-- Transformation, Routing, and Invocation Steps                             -->
   <!-- ========================================================================= -->
@@ -1281,11 +948,6 @@
           <xs:documentation>Field name by which to group reduction; maintains a separate state per group and outputs one record per distinct group value.</xs:documentation>
         </xs:annotation>
       </xs:element>
-      <xs:element name="GroupBy" type="xs:string">
-        <xs:annotation>
-          <xs:documentation>Alias for GroupByField.</xs:documentation>
-        </xs:annotation>
-      </xs:element>
     </xs:choice>
     <xs:attribute name="Id" type="xs:string" use="optional">
       <xs:annotation>
@@ -1300,11 +962,6 @@
     <xs:attribute name="GroupByField" type="xs:string" use="optional">
       <xs:annotation>
         <xs:documentation>Field name by which to group records during reduction (attribute form).</xs:documentation>
-      </xs:annotation>
-    </xs:attribute>
-    <xs:attribute name="GroupBy" type="xs:string" use="optional">
-      <xs:annotation>
-        <xs:documentation>Alias attribute for GroupByField.</xs:documentation>
       </xs:annotation>
     </xs:attribute>
   </xs:complexType>
@@ -1408,29 +1065,6 @@
   <!-- Output Step Types                                                         -->
   <!-- ========================================================================= -->
 
-  <xs:simpleType name="OutputKindType">
-    <xs:annotation>
-      <xs:documentation>Enumeration of legacy output provider kinds used with the 'IOOutput' element.</xs:documentation>
-    </xs:annotation>
-    <xs:restriction base="xs:string">
-      <xs:enumeration value="CSVWriter">
-        <xs:annotation>
-          <xs:documentation>Writes records to a CSV file (legacy alias for CsvOutput).</xs:documentation>
-        </xs:annotation>
-      </xs:enumeration>
-      <xs:enumeration value="JsonWriter">
-        <xs:annotation>
-          <xs:documentation>Writes records to a JSON file (legacy alias for JsonOutput).</xs:documentation>
-        </xs:annotation>
-      </xs:enumeration>
-      <xs:enumeration value="XmlWriter">
-        <xs:annotation>
-          <xs:documentation>Writes records to an XML file (legacy alias for XmlOutput).</xs:documentation>
-        </xs:annotation>
-      </xs:enumeration>
-    </xs:restriction>
-  </xs:simpleType>
-
   <xs:simpleType name="SqlCommandTypeType">
     <xs:annotation>
       <xs:documentation>Specifies the command type for SQL operations.</xs:documentation>
@@ -1492,164 +1126,6 @@
       </xs:enumeration>
     </xs:restriction>
   </xs:simpleType>
-
-  <xs:complexType name="OutputStepType">
-    <xs:annotation>
-      <xs:documentation>Legacy unified output step structure supporting all output writer kinds via the 'Kind' attribute.</xs:documentation>
-    </xs:annotation>
-    <xs:choice minOccurs="0" maxOccurs="unbounded">
-      <xs:element name="Worksheet" type="WorksheetStepType">
-        <xs:annotation>
-          <xs:documentation>Optional worksheet for formatting output records.</xs:documentation>
-        </xs:annotation>
-      </xs:element>
-      <xs:element name="TableName" type="xs:string">
-        <xs:annotation>
-          <xs:documentation>Target database table name for SQL output.</xs:documentation>
-        </xs:annotation>
-      </xs:element>
-      <xs:element name="TableNameFromField" type="xs:string">
-        <xs:annotation>
-          <xs:documentation>Field name to dynamically bind the database table name.</xs:documentation>
-        </xs:annotation>
-      </xs:element>
-      <xs:element name="Query" type="xs:string">
-        <xs:annotation>
-          <xs:documentation>SQL query or stored procedure command text for SQL output.</xs:documentation>
-        </xs:annotation>
-      </xs:element>
-      <xs:element name="QueryFromField" type="xs:string">
-        <xs:annotation>
-          <xs:documentation>Field name to dynamically bind the SQL query text.</xs:documentation>
-        </xs:annotation>
-      </xs:element>
-      <xs:element name="SqlParam" type="SqlParamType">
-        <xs:annotation>
-          <xs:documentation>Parameter binding for SQL output commands.</xs:documentation>
-        </xs:annotation>
-      </xs:element>
-    </xs:choice>
-    <xs:attribute name="Id" type="xs:string" use="optional">
-      <xs:annotation>
-        <xs:documentation>Unique step identifier within the pipeline; appends Status, StatusMessage, and AffectedRows fields to downstream records.</xs:documentation>
-      </xs:annotation>
-    </xs:attribute>
-    <xs:attribute name="Kind" type="OutputKindType" use="optional">
-      <xs:annotation>
-        <xs:documentation>Specifies the output writer provider kind (e.g., CSVWriter, SqlWriter, HttpWriter, JsonWriter, XmlWriter, MemoryWriter).</xs:documentation>
-      </xs:annotation>
-    </xs:attribute>
-    <xs:attribute name="FilePath" type="xs:string" use="optional">
-      <xs:annotation>
-        <xs:documentation>Path to destination output file (supports '{{ input.FieldName }}' template interpolation).</xs:documentation>
-      </xs:annotation>
-    </xs:attribute>
-    <xs:attribute name="FilePathFromField" type="xs:string" use="optional">
-      <xs:annotation>
-        <xs:documentation>Field name to dynamically bind the destination file path.</xs:documentation>
-      </xs:annotation>
-    </xs:attribute>
-    <xs:attribute name="ConnectionString" type="xs:string" use="optional">
-      <xs:annotation>
-        <xs:documentation>Database connection string for SQL output.</xs:documentation>
-      </xs:annotation>
-    </xs:attribute>
-    <xs:attribute name="ConnectionStringFromField" type="xs:string" use="optional">
-      <xs:annotation>
-        <xs:documentation>Field name to dynamically bind the connection string.</xs:documentation>
-      </xs:annotation>
-    </xs:attribute>
-    <xs:attribute name="TableName" type="xs:string" use="optional">
-      <xs:annotation>
-        <xs:documentation>Target database table name for SQL insert operations.</xs:documentation>
-      </xs:annotation>
-    </xs:attribute>
-    <xs:attribute name="TableNameFromField" type="xs:string" use="optional">
-      <xs:annotation>
-        <xs:documentation>Field name to dynamically bind the table name.</xs:documentation>
-      </xs:annotation>
-    </xs:attribute>
-    <xs:attribute name="Query" type="xs:string" use="optional">
-      <xs:annotation>
-        <xs:documentation>SQL insert/update statement or stored procedure text.</xs:documentation>
-      </xs:annotation>
-    </xs:attribute>
-    <xs:attribute name="QueryFromField" type="xs:string" use="optional">
-      <xs:annotation>
-        <xs:documentation>Field name to dynamically bind the SQL query text.</xs:documentation>
-      </xs:annotation>
-    </xs:attribute>
-    <xs:attribute name="CommandType" type="SqlCommandTypeType" use="optional" default="Text">
-      <xs:annotation>
-        <xs:documentation>SQL command type ('Text' or 'StoredProcedure'). Default is Text.</xs:documentation>
-      </xs:annotation>
-    </xs:attribute>
-    <xs:attribute name="HttpConfiguration" type="xs:string" use="optional">
-      <xs:annotation>
-        <xs:documentation>Referenced HttpConfiguration name for HTTP output.</xs:documentation>
-      </xs:annotation>
-    </xs:attribute>
-    <xs:attribute name="Endpoint" type="xs:string" use="optional">
-      <xs:annotation>
-        <xs:documentation>Relative endpoint URL path for HTTP output.</xs:documentation>
-      </xs:annotation>
-    </xs:attribute>
-    <xs:attribute name="EndpointFromField" type="xs:string" use="optional">
-      <xs:annotation>
-        <xs:documentation>Field name to dynamically bind the HTTP endpoint URL.</xs:documentation>
-      </xs:annotation>
-    </xs:attribute>
-    <xs:attribute name="HttpMethod" type="xs:string" use="optional" default="POST">
-      <xs:annotation>
-        <xs:documentation>HTTP method verb (e.g., 'POST', 'PUT', 'PATCH'). Default is 'POST'.</xs:documentation>
-      </xs:annotation>
-    </xs:attribute>
-    <xs:attribute name="PayloadFormat" type="HttpPayloadFormatType" use="optional" default="Json">
-      <xs:annotation>
-        <xs:documentation>Serialization format of the HTTP request body ('Json', 'Xml', or 'Csv'). Default is 'Json'.</xs:documentation>
-      </xs:annotation>
-    </xs:attribute>
-    <xs:attribute name="JsonPath" type="xs:string" use="optional">
-      <xs:annotation>
-        <xs:documentation>Optional JSONPath expression for structuring output JSON payloads.</xs:documentation>
-      </xs:annotation>
-    </xs:attribute>
-    <xs:attribute name="JsonPathFromField" type="xs:string" use="optional">
-      <xs:annotation>
-        <xs:documentation>Field name to dynamically bind the JSONPath expression.</xs:documentation>
-      </xs:annotation>
-    </xs:attribute>
-    <xs:attribute name="XmlItemElement" type="xs:string" use="optional">
-      <xs:annotation>
-        <xs:documentation>XML element tag name for record items in XML output.</xs:documentation>
-      </xs:annotation>
-    </xs:attribute>
-    <xs:attribute name="XmlItemElementFromField" type="xs:string" use="optional">
-      <xs:annotation>
-        <xs:documentation>Field name to dynamically bind the XML item element name.</xs:documentation>
-      </xs:annotation>
-    </xs:attribute>
-    <xs:attribute name="XmlRootElement" type="xs:string" use="optional">
-      <xs:annotation>
-        <xs:documentation>Root XML element tag name for XML output documents (e.g., 'Orders').</xs:documentation>
-      </xs:annotation>
-    </xs:attribute>
-    <xs:attribute name="XmlRootElementFromField" type="xs:string" use="optional">
-      <xs:annotation>
-        <xs:documentation>Field name to dynamically bind the XML root element name.</xs:documentation>
-      </xs:annotation>
-    </xs:attribute>
-    <xs:attribute name="XmlRecordElement" type="xs:string" use="optional">
-      <xs:annotation>
-        <xs:documentation>Element tag name for each record in XML output documents (e.g., 'Order').</xs:documentation>
-      </xs:annotation>
-    </xs:attribute>
-    <xs:attribute name="XmlRecordElementFromField" type="xs:string" use="optional">
-      <xs:annotation>
-        <xs:documentation>Field name to dynamically bind the XML record element name.</xs:documentation>
-      </xs:annotation>
-    </xs:attribute>
-  </xs:complexType>
 
   <xs:complexType name="OutputProviderCommonType">
     <xs:annotation>

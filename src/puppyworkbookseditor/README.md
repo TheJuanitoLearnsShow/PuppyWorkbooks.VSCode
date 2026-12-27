@@ -1,13 +1,13 @@
 # PowerFx XML Tools
 
-PowerFx syntax highlighting and autocompletion **inside `<Formula>` elements** in workbook‑style XML files.
+Power Fx syntax highlighting, function completion, and parameter help in worksheet `<Formula>` elements and `<Value>` elements inside `<Variable>` nodes.
 
 ## Features
 
-- PowerFx TextMate grammar
-- PowerFx function name completion
+- Power Fx TextMate grammar for worksheet formulas and variable values
+- PAC CLI formula-reference function completion with parameter snippets and signature help
 - XML tag completion for Worksheet/Cell/Formula/etc.
-- Completions only when cursor is inside `<Formula>` text
+- Power Fx suggestions only inside worksheet `<Formula>` text or a worksheet variable `<Value>`
 
 ## Usage
 
@@ -15,7 +15,9 @@ PowerFx syntax highlighting and autocompletion **inside `<Formula>` elements** i
 2. Run `npm install`.
 3. Press `F5` in VS Code to launch the Extension Development Host.
 4. Open one of your `Integration` sample XML files.
-5. Place the cursor inside a `<Formula>` value and start typing PowerFx.
+5. Place the cursor inside a worksheet `<Formula>` or a `<Value>` inside `<Variable>` and start typing Power Fx.
+
+This repository provides a VS Code extension; it does not include a native JetBrains Rider plugin.
 
 ## Packaging
 

@@ -1,16 +1,76 @@
 {
-  "name": "Power Fx in XML Formula elements",
+  "name": "Power Fx in worksheet XML",
   "scopeName": "text.xml.powerfx.injection",
   "injectionSelector": "L:text.xml",
   "patterns": [
     {
-      "begin": "(<)(Formula)(>)",
+      "include": "#worksheet"
+    }
+  ],
+  "repository": {
+    "worksheet": {
+      "begin": "(<)(Worksheet|WorkSheet)\\b((?:[^>\"']|\"[^\"]*\"|'[^']*')*)(>)",
       "beginCaptures": {
+        "1": { "name": "punctuation.definition.tag.begin.xml" },
+        "2": { "name": "entity.name.tag.localname.xml" },
+        "4": { "name": "punctuation.definition.tag.end.xml" }
+      },
+      "end": "(</)(Worksheet|WorkSheet)(\\s*>)",
+      "endCaptures": {
         "1": { "name": "punctuation.definition.tag.begin.xml" },
         "2": { "name": "entity.name.tag.localname.xml" },
         "3": { "name": "punctuation.definition.tag.end.xml" }
       },
-      "end": "(</)(Formula)(>)",
+      "patterns": [
+        { "include": "#formula" },
+        { "include": "#variable" },
+        { "include": "$base" }
+      ]
+    },
+    "variable": {
+      "begin": "(<)(Variable)\\b((?:[^>\"']|\"[^\"]*\"|'[^']*')*)(>)",
+      "beginCaptures": {
+        "1": { "name": "punctuation.definition.tag.begin.xml" },
+        "2": { "name": "entity.name.tag.localname.xml" },
+        "4": { "name": "punctuation.definition.tag.end.xml" }
+      },
+      "end": "(</)(Variable)(\\s*>)",
+      "endCaptures": {
+        "1": { "name": "punctuation.definition.tag.begin.xml" },
+        "2": { "name": "entity.name.tag.localname.xml" },
+        "3": { "name": "punctuation.definition.tag.end.xml" }
+      },
+      "patterns": [
+        { "include": "#variableValue" },
+        { "include": "$base" }
+      ]
+    },
+    "variableValue": {
+      "begin": "(<)(Value)\\b((?:[^>\"']|\"[^\"]*\"|'[^']*')*)(>)",
+      "beginCaptures": {
+        "1": { "name": "punctuation.definition.tag.begin.xml" },
+        "2": { "name": "entity.name.tag.localname.xml" },
+        "4": { "name": "punctuation.definition.tag.end.xml" }
+      },
+      "end": "(</)(Value)(\\s*>)",
+      "endCaptures": {
+        "1": { "name": "punctuation.definition.tag.begin.xml" },
+        "2": { "name": "entity.name.tag.localname.xml" },
+        "3": { "name": "punctuation.definition.tag.end.xml" }
+      },
+      "contentName": "source.powerfx",
+      "patterns": [
+        { "include": "source.powerfx" }
+      ]
+    },
+    "formula": {
+      "begin": "(<)(Formula)\\b((?:[^>\"']|\"[^\"]*\"|'[^']*')*)(>)",
+      "beginCaptures": {
+        "1": { "name": "punctuation.definition.tag.begin.xml" },
+        "2": { "name": "entity.name.tag.localname.xml" },
+        "4": { "name": "punctuation.definition.tag.end.xml" }
+      },
+      "end": "(</)(Formula)(\\s*>)",
       "endCaptures": {
         "1": { "name": "punctuation.definition.tag.begin.xml" },
         "2": { "name": "entity.name.tag.localname.xml" },
@@ -21,5 +81,5 @@
         { "include": "source.powerfx" }
       ]
     }
-  ]
+  }
 }
