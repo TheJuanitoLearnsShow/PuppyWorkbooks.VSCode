@@ -99,6 +99,7 @@ suite('Extension Test Suite', () => {
         const sumInsertText = sumCompletion.insertText;
         assert.ok(sumInsertText instanceof vscode.SnippetString);
         assert.strictEqual(sumInsertText.value, 'Sum(${1:Table}, ${2:NumericFormula}$0)');
+        assert.strictEqual(sumCompletion.command?.command, 'editor.action.triggerParameterHints');
 
         const signaturePosition = document.positionAt(xml.indexOf('Sum(1, ') + 'Sum(1, '.length);
         const signatureHelp = await vscode.commands.executeCommand<vscode.SignatureHelp>(
@@ -112,6 +113,68 @@ suite('Extension Test Suite', () => {
             'vscode.executeCompletionItemProvider', document.uri, valuePosition
         );
         assert.ok(valueCompletions.items.some(item => item.label === 'Abs'));
+    });
+
+    test('provides documented signature help for the active worksheet expression', async () => {
+        const extension = vscode.extensions.getExtension('juanito.puppyworkbookseditor');
+        assert.ok(extension);
+        await extension.activate();
+
+        const xml = '<Worksheet><Formula>Sum(1, </Formula><Formula>42</Formula><Formula>suM(1, </Formula>'
+            + '<Formula><![CDATA[If(true, "one,two", ]]></Formula>'
+            + '<Formula>If(true, &quot;one,two&quot;, </Formula></Worksheet>';
+        const document = await vscode.workspace.openTextDocument({language: 'xml', content: xml});
+
+        const unrelatedPosition = document.positionAt(xml.indexOf('42') + 2);
+        const unrelatedHelp = await vscode.commands.executeCommand<vscode.SignatureHelp>(
+            'vscode.executeSignatureHelpProvider', document.uri, unrelatedPosition
+        );
+        assert.strictEqual(unrelatedHelp, undefined);
+
+        const firstArgumentPosition = document.positionAt(xml.indexOf('suM(') + 'suM('.length);
+        const firstArgumentHelp = await vscode.commands.executeCommand<vscode.SignatureHelp>(
+            'vscode.executeSignatureHelpProvider', document.uri, firstArgumentPosition, '('
+        );
+        assert.strictEqual(firstArgumentHelp?.activeParameter, 0);
+        assert.strictEqual(firstArgumentHelp?.signatures[0].label, 'Sum(Table, NumericFormula)');
+        assert.strictEqual(firstArgumentHelp?.signatures[0].parameters[0].documentation,
+            'Table to operate on.');
+
+        const cdataPosition = document.positionAt(xml.indexOf('</Formula>', xml.indexOf('<![CDATA[')));
+        const cdataHelp = await vscode.commands.executeCommand<vscode.SignatureHelp>(
+            'vscode.executeSignatureHelpProvider', document.uri, cdataPosition, ','
+        );
+        assert.strictEqual(cdataHelp?.activeParameter, 2);
+        assert.strictEqual(cdataHelp?.signatures[0].label, 'If(Condition, ThenResult, DefaultResult?)');
+        assert.strictEqual(cdataHelp?.signatures[0].parameters[2].documentation,
+            'The value to return if no condition evaluates to true. If you omit this argument, the function returns blank.');
+
+        const encodedPosition = document.positionAt(xml.indexOf('</Formula>', xml.lastIndexOf('&quot;')));
+        const encodedHelp = await vscode.commands.executeCommand<vscode.SignatureHelp>(
+            'vscode.executeSignatureHelpProvider', document.uri, encodedPosition, ','
+        );
+        assert.strictEqual(encodedHelp?.activeParameter, 2);
+        assert.strictEqual(encodedHelp?.signatures[0].label, 'If(Condition, ThenResult, DefaultResult?)');
+    });
+
+    test('offers signature help in variable values but not unrelated XML text', async () => {
+        const extension = vscode.extensions.getExtension('juanito.puppyworkbookseditor');
+        assert.ok(extension);
+        await extension.activate();
+
+        const xml = '<Worksheet><Comments>Sum(1, </Comments><Variable><Value>Sum(1, </Value></Variable></Worksheet>';
+        const document = await vscode.workspace.openTextDocument({language: 'xml', content: xml});
+        const commentsPosition = document.positionAt(xml.indexOf('</Comments>'));
+        const commentsHelp = await vscode.commands.executeCommand<vscode.SignatureHelp>(
+            'vscode.executeSignatureHelpProvider', document.uri, commentsPosition, ','
+        );
+        assert.strictEqual(commentsHelp, undefined);
+
+        const valuePosition = document.positionAt(xml.indexOf('</Value>'));
+        const valueHelp = await vscode.commands.executeCommand<vscode.SignatureHelp>(
+            'vscode.executeSignatureHelpProvider', document.uri, valuePosition, ','
+        );
+        assert.strictEqual(valueHelp?.signatures[0].label, 'Sum(Table, NumericFormula)');
     });
 
     test('keeps worksheet value injection and function tokenization in the grammars', () => {

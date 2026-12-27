@@ -2,6 +2,7 @@ export interface PowerFxParameter {
     name: string;
     optional: boolean;
     variadic: boolean;
+    description?: string;
 }
 
 export interface PowerFxSignature {
@@ -12,6 +13,57 @@ export interface PowerFxFunction {
     name: string;
     signatures: PowerFxSignature[];
 }
+
+const PARAMETER_DESCRIPTIONS: Record<string, Record<string, string>> = {
+    Average: {
+        Table: 'Table to operate on.',
+        NumericFormula: 'Formula to evaluate for each record. The result is used for the aggregation.'
+    },
+    DateAdd: {
+        StartDateTime: 'Date/time value to operate on.',
+        NumberOfUnits: 'Number, in TimeUnit units, to add to StartDateTime.',
+        TimeUnit: 'The type of units to add. If omitted, TimeUnit.Days is used.'
+    },
+    DateDiff: {
+        StartDateTime: 'Date/time value to operate on.',
+        EndDateTime: 'Date/time value to compare with StartDateTime.',
+        TimeUnit: 'The type of units to return. If omitted, TimeUnit.Days is used.'
+    },
+    ForAll: {
+        Table: 'Table to be acted upon.',
+        Formula: 'Formula to evaluate for all records of the Table.'
+    },
+    If: {
+        Condition: 'Formula to test for true.',
+        ThenResult: 'Value to return when the corresponding condition evaluates to true.',
+        DefaultResult: 'The value to return if no condition evaluates to true. If you omit this argument, the function returns blank.'
+    },
+    Max: {
+        Table: 'Table to operate on.',
+        NumericFormula: 'Formula to evaluate for each record. The result is used for the aggregation.'
+    },
+    Min: {
+        Table: 'Table to operate on.',
+        NumericFormula: 'Formula to evaluate for each record. The result is used for the aggregation.'
+    },
+    Sequence: {
+        Records: 'Number of records to create; must be between 0 and 50,000.',
+        Start: 'Starting number for the sequence. Defaults to 1.',
+        Step: 'Increment for each successive number in the sequence. Defaults to 1.'
+    },
+    StdevP: {
+        Table: 'Table to operate on.',
+        NumericFormula: 'Formula to evaluate for each record. The result is used for the aggregation.'
+    },
+    Sum: {
+        Table: 'Table to operate on.',
+        NumericFormula: 'Formula to evaluate for each record. The result is used for the aggregation.'
+    },
+    VarP: {
+        Table: 'Table to operate on.',
+        NumericFormula: 'Formula to evaluate for each record. The result is used for the aggregation.'
+    }
+};
 
 function createFunction(name: string, ...parameterLists: string[]): PowerFxFunction {
     return {
@@ -35,7 +87,8 @@ function createFunction(name: string, ...parameterLists: string[]): PowerFxFunct
                 parameters.push({
                     name: trimmedParameter.replace(/[?.]+$/, ''),
                     optional,
-                    variadic
+                    variadic,
+                    description: PARAMETER_DESCRIPTIONS[name]?.[trimmedParameter.replace(/[?.]+$/, '')]
                 });
             }
             return {parameters};
@@ -105,7 +158,7 @@ export const POWERFX_FUNCTIONS: PowerFxFunction[] = [
     createFunction('Help', 'FunctionName?'),
     createFunction('Hex2Dec', 'HexString'),
     createFunction('Hour', 'DateTime'),
-    createFunction('If', 'Condition,ValueIfTrue,Condition,ValueIfTrue,ValueIfFalse,...', 'Condition,ValueIfTrue,ValueIfFalse'),
+    createFunction('If', 'Condition,ThenResult,DefaultResult?', 'Condition,ThenResult,Condition,ThenResult,DefaultResult?,...'),
     createFunction('IfError', 'Value,Replacement,Value,Replacement,...'),
     createFunction('Index', 'Table,Index'),
     createFunction('Int', 'Number'),

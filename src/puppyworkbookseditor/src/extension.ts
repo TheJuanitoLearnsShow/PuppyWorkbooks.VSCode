@@ -61,7 +61,7 @@ const CHILDREN_BY_PARENT = {
 
 function getXmlTags(xml: string): XmlTag[] {
     const tags: XmlTag[] = [];
-    const tagPattern = /<!--[\s\S]*?(?:-->|$)|<!\[CDATA\[[\s\S]*?(?:\]\]>|$)|<\?[\s\S]*?(?:\?>|$)|<\/?([A-Za-z_][\w.-]*)(?:\s+(?:"[^"]*"|'[^']*'|[^'">])*)?\s*\/?>/g;
+    const tagPattern = /<!--[\s\S]*?(?:-->|$)|<!\[CDATA\[[\s\S]*?(?:]]>|$)|<\?[\s\S]*?(?:\?>|$)|<\/?([A-Za-z_][\w.-]*)(?:\s+(?:"[^"]*"|'[^']*'|[^'">])*)?\s*\/?>/g;
     for (const match of xml.matchAll(tagPattern)) {
         const text = match[0];
         if (!match[1]) {
@@ -108,7 +108,7 @@ function getPowerFxRegionAtOffset(xml: string, offset: number): 'formula' | 'var
     const openElements: string[] = [];
     let insideComment = false;
     let insideMarkup = false;
-    const tokenPattern = /<!--[\s\S]*?(?:-->|$)|<!\[CDATA\[[\s\S]*?(?:\]\]>|$)|<\?[\s\S]*?(?:\?>|$)|<\/?([A-Za-z_][\w.-]*)(?:\s+(?:"[^"]*"|'[^']*'|[^'">])*)?\s*\/?>/g;
+    const tokenPattern = /<!--[\s\S]*?(?:-->|$)|<!\[CDATA\[[\s\S]*?(?:]]>|$)|<\?[\s\S]*?(?:\?>|$)|<\/?([A-Za-z_][\w.-]*)(?:\s+(?:"[^"]*"|'[^']*'|[^'">])*)?\s*\/?>/g;
     for (const match of xml.matchAll(tokenPattern)) {
         const start = match.index ?? 0;
         if (start >= offset) {
@@ -249,6 +249,63 @@ export function getPowerFxFunctionCallContext(text: string, offset: number): Pow
     return callFrame?.functionName ? {name: callFrame.functionName, argumentIndex: callFrame.argumentIndex} : undefined;
 }
 
+function getPowerFxExpressionBeforeOffset(xml: string, offset: number): string | undefined {
+    if (!getPowerFxRegionAtOffset(xml, offset)) {
+        return undefined;
+    }
+
+    const openTags: XmlTag[] = [];
+    for (const tag of getXmlTags(xml)) {
+        if (tag.end > offset) {
+            break;
+        }
+        if (tag.isClosing) {
+            const index = openTags.map(openTag => openTag.name).lastIndexOf(tag.name);
+            if (index >= 0) {
+                openTags.splice(index);
+            }
+        } else if (!tag.isSelfClosing) {
+            openTags.push(tag);
+        }
+    }
+
+    const currentTag = openTags.at(-1);
+    const parentTag = openTags.at(-2);
+    const inFormula = currentTag?.name === 'Formula';
+    const inVariableValue = currentTag?.name === 'Value' && parentTag?.name === 'Variable';
+    if ((!inFormula && !inVariableValue) || !currentTag) {
+        return undefined;
+    }
+
+    const content = xml.slice(currentTag.end, offset);
+    return content.replace(/<!\[CDATA\[([\s\S]*?)(?:\]\]>|$)|&(#x[\da-fA-F]+|#\d+|amp|lt|gt|quot|apos);/g,
+        (match, cdataContent: string | undefined, entity: string | undefined) => {
+            if (entity === undefined) {
+                return cdataContent ?? match;
+            }
+            if (entity.startsWith('#')) {
+                const codePoint = entity.startsWith('#x')
+                    ? Number.parseInt(entity.slice(2), 16)
+                    : Number.parseInt(entity.slice(1), 10);
+                if (codePoint <= 0x10ffff) {
+                    try {
+                        return String.fromCodePoint(codePoint);
+                    } catch {
+                        return match;
+                    }
+                }
+                return match;
+            }
+            return {
+                amp: '&',
+                lt: '<',
+                gt: '>',
+                quot: '"',
+                apos: "'"
+            }[entity] ?? match;
+        });
+}
+
 export function getAllowedChildren(xml: string, offset: number): readonly string[] | undefined {
     const beforeCursor = xml.slice(0, offset);
     const incompleteTag = /<([A-Za-z_]?[\w.-]*)$/.exec(beforeCursor);
@@ -303,8 +360,7 @@ function getTextBetweenFirstAndLastBrace(str: string): string {
     }
 
     // Extract substring from first `{` to last `}`
-    const substring = str.substring(firstIndex, lastIndex + 1);
-    return substring;
+    return str.substring(firstIndex, lastIndex + 1);
 }
 
 export function formatCliJson(stdout: string): string | undefined {
@@ -362,6 +418,7 @@ export function createPowerFxCompletion(powerFxFunction: PowerFxFunction): vscod
     item.insertText = new vscode.SnippetString(`${powerFxFunction.name}(${argumentsText}$0)`);
     item.detail = 'Power Fx function';
     item.documentation = `Power Fx function from the PAC CLI formula reference. Signature: ${getSignatureLabel(powerFxFunction.name, powerFxFunction.signatures[0])}`;
+    item.command = {command: 'editor.action.triggerParameterHints', title: 'Trigger parameter hints'};
     return item;
 }
 
@@ -421,7 +478,8 @@ export function activate(context: vscode.ExtensionContext): void {
                     if (!isInsidePowerFx(xml, offset)) {
                         return undefined;
                     }
-                    const callContext = getPowerFxFunctionCallContext(xml, offset);
+                    const expression = getPowerFxExpressionBeforeOffset(xml, offset);
+                    const callContext = expression ? getPowerFxFunctionCallContext(expression, expression.length) : undefined;
                     const powerFxFunction = callContext ? getPowerFxFunction(callContext.name) : undefined;
                     if (!callContext || !powerFxFunction) {
                         return undefined;
@@ -430,7 +488,8 @@ export function activate(context: vscode.ExtensionContext): void {
                     signatureHelp.signatures = powerFxFunction.signatures.map(signature => {
                         const information = new vscode.SignatureInformation(getSignatureLabel(powerFxFunction.name, signature));
                         information.parameters = signature.parameters.map(parameter => new vscode.ParameterInformation(
-                            `${parameter.name}${parameter.optional ? '?' : ''}${parameter.variadic ? '…' : ''}`
+                            `${parameter.name}${parameter.optional ? '?' : ''}${parameter.variadic ? '…' : ''}`,
+                            parameter.description
                         ));
                         return information;
                     });
