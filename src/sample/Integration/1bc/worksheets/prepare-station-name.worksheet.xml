@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<WorkSheet xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:noNamespaceSchemaLocation="../../schemas/Mapping.xsd">
+    <Name>Prepare station data</Name>
+                <Cells>
+                    <WorkCell>
+                        <Id>1</Id>
+                        <Name>StationName</Name>
+                        <Formula>Substitute(Substitute(InputRecord.Name, Char(92), &quot;&quot;), &quot;u0027&quot;, &quot;'&quot;)</Formula>
+                    </WorkCell>
+                    <WorkCell>
+                        <Id>2</Id>
+                        <Name>Temperature</Name>
+                        <Formula>InputRecord.Temperature</Formula>
+                    </WorkCell>
+                </Cells>
+</WorkSheet>

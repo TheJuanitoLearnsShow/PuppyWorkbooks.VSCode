@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<WorkSheet xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+           xsi:noNamespaceSchemaLocation="../../schemas/Mapping.xsd">
+    
+    <Name>Station temperature summary</Name>
+    <Variables>
+        <Variable><Key>InputRecord</Key><Value>{Amount:1}</Value></Variable>
+        <Variable><Key>State</Key><Value>0</Value></Variable>
+    </Variables>
+
+    <Cells>
+        <WorkCell>
+            <Id>1</Id>
+            <Name>UpdatedState</Name>
+            <Formula>If(IsBlank(State), Concatenate(Text(Value(InputRecord.Temperature)), &quot;|&quot;, Text(Value(InputRecord.Temperature)), &quot;|&quot;, Text(Value(InputRecord.Temperature)), &quot;|1&quot;), Concatenate(Text(Min(Value(Index(Split(State, &quot;|&quot;), 1).Value), Value(InputRecord.Temperature))), &quot;|&quot;, Text(Max(Value(Index(Split(State, &quot;|&quot;), 2).Value), Value(InputRecord.Temperature))), &quot;|&quot;, Text(Value(Index(Split(State, &quot;|&quot;), 3).Value) + Value(InputRecord.Temperature)), &quot;|&quot;, Text(Value(Index(Split(State, &quot;|&quot;), 4).Value) + 1)))</Formula>
+        </WorkCell>
+    </Cells>
+</WorkSheet>

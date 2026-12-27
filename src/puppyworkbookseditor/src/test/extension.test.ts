@@ -27,7 +27,38 @@ suite('Extension Test Suite', () => {
 
     test('offers only children valid for the current workbook node', () => {
         const xml = '<Integration><Steps><';
-        assert.deepStrictEqual(getAllowedChildren(xml, xml.length), ['IOInput', 'Map', 'Filter', 'Reduce', 'IOOutput', 'Switch']);
+        assert.deepStrictEqual(getAllowedChildren(xml, xml.length), [
+            'CsvInput', 'JsonInput', 'XmlInput', 'FileSystemInput', 'ServiceBusInput', 'RunIntegration', 'Map', 'Filter',
+            'Reduce', 'Sort', 'Switch', 'CsvOutput', 'JsonOutput', 'XmlOutput', 'SqlProvider', 'HttpProvider', 'MemoryProvider'
+        ]);
+    });
+
+    test('offers standalone worksheet children from the included worksheet schema', () => {
+        const xml = '<WorkSheet><';
+        assert.deepStrictEqual(getAllowedChildren(xml, xml.length), ['Name', 'Comments', 'Variables', 'Cells', 'TestScenarios']);
+        const scenarioXml = '<WorkSheet><TestScenarios><TestScenario><ExpectedCells><Cell><';
+        assert.deepStrictEqual(getAllowedChildren(scenarioXml, scenarioXml.length), ['Name', 'Value']);
+    });
+
+    test('offers different worksheet children in an integration step context', () => {
+        const xml = '<Integration><Steps><Map><Worksheet><';
+        assert.deepStrictEqual(getAllowedChildren(xml, xml.length), ['Name', 'Variables', 'Cells', 'TestScenarios', 'FilePath']);
+    });
+
+    test('offers current providers and nested branch steps from their schema types', () => {
+        const providerXml = '<Integration><Steps><ServiceBusInput><';
+        const branchXml = '<Integration><Steps><Switch><Branch><';
+        const providerChildren = getAllowedChildren(providerXml, providerXml.length);
+        const branchChildren = getAllowedChildren(branchXml, branchXml.length);
+        assert.ok(providerChildren?.includes('MockDataSources'));
+        assert.ok(branchChildren?.includes('HttpProvider'));
+        assert.ok(branchChildren?.includes('MemoryProvider'));
+        assert.ok(!branchChildren?.includes('IOInput'));
+    });
+
+    test('includes inherited schema children for provider steps', () => {
+        const xml = '<Integration><Steps><CsvInput><';
+        assert.deepStrictEqual(getAllowedChildren(xml, xml.length), ['MockCsv', 'MockData', 'MockDataSources', 'Mocks']);
     });
 
     test('recognizes Formula content', () => {
@@ -193,6 +224,13 @@ suite('Extension Test Suite', () => {
         assert.strictEqual(issues.length, 2);
         assert.match(issues[0].message, /not allowed/);
         assert.match(issues[1].message, /Unknown/);
+    });
+
+    test('does not validate unrelated XML documents or cascade through unknown parents', () => {
+        assert.deepStrictEqual(validateXmlNodes('<configuration><Name>Example</Name></configuration>'), []);
+        const issues = validateXmlNodes('<Integration><Unknown><Name /></Unknown></Integration>');
+        assert.strictEqual(issues.length, 1);
+        assert.match(issues[0].message, /Unknown/);
     });
 
     test('formats JSON emitted by the worksheet CLI', () => {

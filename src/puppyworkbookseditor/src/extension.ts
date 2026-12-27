@@ -2,10 +2,9 @@ import * as vscode from 'vscode';
 import {execFile} from 'child_process';
 import * as path from 'path';
 import {getPowerFxFunction, POWERFX_FUNCTIONS, PowerFxFunction, PowerFxSignature} from './powerFxFunctions';
+import {WorkbookXmlSchema, XmlSchemaContext} from './workbookXmlSchema';
 import {registerWorksheetPreviewCommand} from './worksheetPreview';
 import {registerRunWorksheetCommand} from './worksheetRunner';
-
-type ElementName = keyof typeof CHILDREN_BY_PARENT;
 
 interface XmlTag {
     name: string;
@@ -32,32 +31,7 @@ class CliExecutionError extends Error {
     }
 }
 
-const WORKSHEET_CHILDREN = ['Name', 'Variables', 'Cells'] as const;
-
-const CHILDREN_BY_PARENT = {
-    Integration: ['Steps'],
-    Steps: ['IOInput', 'Map', 'Filter', 'Reduce', 'IOOutput', 'Switch'],
-    IOInput: [],
-    IOOutput: [],
-    Map: ['Worksheet', 'WorkSheet'],
-    Filter: ['Worksheet', 'WorkSheet'],
-    Reduce: ['InitialStateJson', 'Worksheet', 'WorkSheet'],
-    Switch: ['Worksheet', 'WorkSheet', 'Branch'],
-    Branch: ['Map'],
-    Worksheet: WORKSHEET_CHILDREN,
-    WorkSheet: WORKSHEET_CHILDREN,
-    Variables: ['Variable'],
-    Variable: ['Key', 'Value'],
-    Cells: ['WorkCell'],
-    WorkCell: ['Id', 'Name', 'Formula', 'Comments'],
-    InitialStateJson: [],
-    Name: [],
-    Key: [],
-    Value: [],
-    Id: [],
-    Formula: [],
-    Comments: []
-} as const;
+const workbookXmlSchema = new WorkbookXmlSchema(path.join(__dirname, 'schemas'));
 
 function getXmlTags(xml: string): XmlTag[] {
     const tags: XmlTag[] = [];
@@ -312,13 +286,33 @@ export function getAllowedChildren(xml: string, offset: number): readonly string
     if (!incompleteTag || beforeCursor.endsWith('</')) {
         return undefined;
     }
-    const parent = getOpenElements(xml, incompleteTag.index).at(-1) as ElementName | undefined;
-    return parent === undefined ? ['Integration', 'WorkSheet', 'Worksheet'] : CHILDREN_BY_PARENT[parent];
+    const openElements = getOpenElements(xml, incompleteTag.index);
+    if (openElements.length === 0) {
+        return workbookXmlSchema.getRootNames();
+    }
+    const parent = resolveSchemaContext(openElements);
+    return parent ? workbookXmlSchema.getChildren(parent).map(element => element.name) : undefined;
+}
+
+function resolveSchemaContext(elementNames: string[]): XmlSchemaContext | undefined {
+    const [rootName, ...children] = elementNames;
+    if (!rootName) {
+        return undefined;
+    }
+
+    let context = workbookXmlSchema.getRootElement(rootName);
+    for (const childName of children) {
+        if (!context) {
+            return undefined;
+        }
+        context = workbookXmlSchema.getChild(context, childName);
+    }
+    return context;
 }
 
 export function validateXmlNodes(xml: string): XmlValidationIssue[] {
     const issues: XmlValidationIssue[] = [];
-    const openElements: XmlTag[] = [];
+    const openElements: {name: string; context?: XmlSchemaContext}[] = [];
     for (const tag of getXmlTags(xml)) {
         if (tag.isClosing) {
             const index = openElements.map(element => element.name).lastIndexOf(tag.name);
@@ -328,23 +322,26 @@ export function validateXmlNodes(xml: string): XmlValidationIssue[] {
             continue;
         }
 
-        const parent = openElements.at(-1)?.name as ElementName | undefined;
-        if (!(tag.name in CHILDREN_BY_PARENT)) {
-            issues.push({
-                message: `Unknown workbook XML element <${tag.name}>.`,
-                start: tag.start + 1,
-                length: tag.name.length
-            });
-        } else if (parent !== undefined && !(CHILDREN_BY_PARENT[parent] as readonly string[]).includes(tag.name)) {
-            issues.push({
-                message: `<${tag.name}> is not allowed inside <${parent}>.`,
-                start: tag.start + 1,
-                length: tag.name.length
-            });
+        const parent = openElements.at(-1);
+        let context: XmlSchemaContext | undefined;
+        if (!parent) {
+            context = workbookXmlSchema.getRootElement(tag.name);
+        } else if (parent.context) {
+            context = workbookXmlSchema.getChild(parent.context, tag.name);
+            if (!context) {
+                const isKnown = workbookXmlSchema.isKnownElement(parent.context, tag.name);
+                issues.push({
+                    message: isKnown
+                        ? `<${tag.name}> is not allowed inside <${parent.name}>.`
+                        : `Unknown workbook XML element <${tag.name}>.`,
+                    start: tag.start + 1,
+                    length: tag.name.length
+                });
+            }
         }
 
         if (!tag.isSelfClosing) {
-            openElements.push(tag);
+            openElements.push({name: tag.name, context});
         }
     }
     return issues;

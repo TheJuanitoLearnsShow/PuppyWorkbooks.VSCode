@@ -9,34 +9,11 @@
     <Steps>
         <CsvInput Id="input" FilePath="Integration/1bc/station-readings.csv"/>
         <Map Id="prepare-station-name">
-            <Worksheet>
-                <Name>Prepare station data</Name>
-                <Cells>
-                    <WorkCell>
-                        <Id>1</Id>
-                        <Name>StationName</Name>
-                        <Formula>Substitute(Substitute(InputRecord.Name, Char(92), &quot;&quot;), &quot;u0027&quot;, &quot;'&quot;)</Formula>
-                    </WorkCell>
-                    <WorkCell>
-                        <Id>2</Id>
-                        <Name>Temperature</Name>
-                        <Formula>InputRecord.Temperature</Formula>
-                    </WorkCell>
-                </Cells>
-            </Worksheet>
+            <Worksheet FilePath="worksheets/prepare-station-name.worksheet.xml"/>
         </Map>
         <Reduce Id="station-temperature-summary" GroupByField="StationName" OutputField="State">
             <InitialStateJson>""</InitialStateJson>
-            <Worksheet>
-                <Name>Station temperature summary</Name>
-                <Cells>
-                    <WorkCell>
-                        <Id>1</Id>
-                        <Name>UpdatedState</Name>
-                        <Formula>If(IsBlank(State), Concatenate(Text(Value(InputRecord.Temperature)), &quot;|&quot;, Text(Value(InputRecord.Temperature)), &quot;|&quot;, Text(Value(InputRecord.Temperature)), &quot;|1&quot;), Concatenate(Text(Min(Value(Index(Split(State, &quot;|&quot;), 1).Value), Value(InputRecord.Temperature))), &quot;|&quot;, Text(Max(Value(Index(Split(State, &quot;|&quot;), 2).Value), Value(InputRecord.Temperature))), &quot;|&quot;, Text(Value(Index(Split(State, &quot;|&quot;), 3).Value) + Value(InputRecord.Temperature)), &quot;|&quot;, Text(Value(Index(Split(State, &quot;|&quot;), 4).Value) + 1)))</Formula>
-                    </WorkCell>
-                </Cells>
-            </Worksheet>
+            <Worksheet FilePath="worksheets/station-temperature-summary.worksheet.xml"/>
         </Reduce>
         <Map Id="format-station-summary">
             <Worksheet>
