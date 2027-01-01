@@ -7,12 +7,16 @@
         minimum, mean, and maximum temperature per weather station.
     ]]></Comments>
     <Steps>
-        <CsvInput Id="input" FilePath="Integration/1bc/station-readings.csv"/>
+        <!-- TODO: Ensure the C# engine resolve paths relative to the integration, not the current dir -->
+        <CsvInput Id="input" FilePath="station-readings.csv"/>
         <Map Id="prepare-station-name">
             <Worksheet FilePath="worksheets/prepare-station-name.worksheet.xml"/>
         </Map>
-        <Reduce Id="station-temperature-summary" GroupByField="StationName" OutputField="State">
-            <InitialStateJson>""</InitialStateJson>
+        <Reduce Id="station-temperature-summary" GroupByField="StationName" OutputField="UpdatedState">
+            <!-- TODO: have the c# side allow a powerfx expression in addition to json. Just like the worksheet allows a powerfx for the initla var value-->
+            <InitialStateJson><![CDATA[
+            {"Min": 0.0,"Sum": 0.0, "Cnt": 0, "Max": 0.0}
+            ]]></InitialStateJson>
             <Worksheet FilePath="worksheets/station-temperature-summary.worksheet.xml"/>
         </Reduce>
         <Map Id="format-station-summary">
@@ -25,28 +29,23 @@
                         <Formula>Substitute(Substitute(InputRecord.StationName, Char(92), &quot;&quot;), &quot;u0027&quot;, &quot;'&quot;)</Formula>
                     </WorkCell>
                     <WorkCell>
-                        <Id>2</Id>
-                        <Name>StationName</Name>
-                        <Formula>InputRecord.StationName</Formula>
-                    </WorkCell>
-                    <WorkCell>
                         <Id>3</Id>
                         <Name>Min</Name>
-                        <Formula>Value(Index(Split(InputRecord.State, &quot;|&quot;), 1).Value)</Formula>
+                        <Formula>InputRecord.UpdatedState.Min</Formula>
                     </WorkCell>
                     <WorkCell>
                         <Id>4</Id>
                         <Name>Mean</Name>
-                        <Formula>Round(Value(Index(Split(InputRecord.State, &quot;|&quot;), 3).Value) / Value(Index(Split(InputRecord.State, &quot;|&quot;), 4).Value), 1)</Formula>
+                        <Formula>InputRecord.UpdatedState.Sum / InputRecord.UpdatedState.Cnt</Formula>
                     </WorkCell>
                     <WorkCell>
                         <Id>5</Id>
                         <Name>Max</Name>
-                        <Formula>Value(Index(Split(InputRecord.State, &quot;|&quot;), 2).Value)</Formula>
+                        <Formula>InputRecord.UpdatedState.Max</Formula>
                     </WorkCell>
                 </Cells>
             </Worksheet>
         </Map>
-        <CsvOutput Id="output" FilePath="Integration/1bc/Output1.csv"/>
+        <CsvOutput Id="output" FilePath="Output1.csv"/>
     </Steps>
 </Integration>

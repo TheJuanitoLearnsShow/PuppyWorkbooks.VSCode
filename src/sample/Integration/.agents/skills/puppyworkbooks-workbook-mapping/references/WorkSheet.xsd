@@ -1,0 +1,222 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema" elementFormDefault="qualified">
+
+  <xs:element name="WorkSheet" type="WorkSheetType">
+    <xs:annotation>
+      <xs:documentation>Root element for a worksheet containing variables, formula cells, and optional test scenarios.</xs:documentation>
+    </xs:annotation>
+  </xs:element>
+  <xs:element name="Worksheet" type="WorkSheetType">
+    <xs:annotation>
+      <xs:documentation>Schema alias for the worksheet structure. The standalone worksheet serializer uses WorkSheet as its XML root.</xs:documentation>
+    </xs:annotation>
+  </xs:element>
+
+  <xs:complexType name="WorkSheetType">
+    <xs:annotation>
+      <xs:documentation>Worksheet definition. Variables are registered before formula cells are evaluated, and cells are evaluated in their listed order.</xs:documentation>
+    </xs:annotation>
+    <xs:sequence>
+      <xs:element name="Name" type="xs:string" minOccurs="0">
+        <xs:annotation>
+          <xs:documentation>Optional descriptive name of the worksheet; used in formula evaluation error context.</xs:documentation>
+        </xs:annotation>
+      </xs:element>
+      <xs:element name="Comments" type="xs:string" minOccurs="0">
+        <xs:annotation>
+          <xs:documentation>Optional worksheet-level comment permitted by this schema. The standalone worksheet model has no corresponding property, so this value is not preserved by its serializer.</xs:documentation>
+        </xs:annotation>
+      </xs:element>
+      <xs:element name="Variables" type="VariablesType" minOccurs="0">
+        <xs:annotation>
+          <xs:documentation>Optional input variables. Each variable value is a Power Fx expression evaluated and registered before worksheet cells run.</xs:documentation>
+        </xs:annotation>
+      </xs:element>
+      <xs:element name="Cells" type="CellsType" minOccurs="0">
+        <xs:annotation>
+          <xs:documentation>Optional ordered list of formula cells. Cells are evaluated in this order, allowing later formulas to refer to earlier cell names.</xs:documentation>
+        </xs:annotation>
+      </xs:element>
+      <xs:element name="TestScenarios" type="TestScenariosType" minOccurs="0">
+        <xs:annotation>
+          <xs:documentation>Optional named test scenarios whose inputs override worksheet variables for that scenario execution and whose expected cell values are checked against displayed output.</xs:documentation>
+        </xs:annotation>
+      </xs:element>
+    </xs:sequence>
+    <xs:attribute name="Comments" type="xs:string" use="optional">
+      <xs:annotation>
+        <xs:documentation>Optional comment attribute permitted by this schema. The standalone worksheet model has no corresponding property, so this value is not preserved by its serializer.</xs:documentation>
+      </xs:annotation>
+    </xs:attribute>
+  </xs:complexType>
+
+  <xs:complexType name="VariablesType">
+    <xs:annotation>
+      <xs:documentation>Container for worksheet or scenario input variables. Their values are expression strings evaluated before the formula cells run.</xs:documentation>
+    </xs:annotation>
+    <xs:sequence>
+      <xs:element name="Variable" type="VariableType" minOccurs="0" maxOccurs="unbounded">
+        <xs:annotation>
+          <xs:documentation>A variable name and its Power Fx expression value.</xs:documentation>
+        </xs:annotation>
+      </xs:element>
+    </xs:sequence>
+  </xs:complexType>
+
+  <xs:complexType name="VariableType">
+    <xs:annotation>
+      <xs:documentation>Worksheet variable definition. The standalone serializer represents the key and value as child elements; the schema also permits the attribute forms documented below.</xs:documentation>
+    </xs:annotation>
+    <xs:sequence>
+      <xs:element name="Key" type="xs:string" minOccurs="0">
+        <xs:annotation>
+          <xs:documentation>Name under which the variable is registered for formulas.</xs:documentation>
+        </xs:annotation>
+      </xs:element>
+      <xs:element name="Value" type="xs:string" minOccurs="0">
+        <xs:annotation>
+          <xs:documentation>Power Fx expression evaluated to produce the variable's initial value.</xs:documentation>
+        </xs:annotation>
+      </xs:element>
+    </xs:sequence>
+    <xs:attribute name="Key" type="xs:string" use="optional">
+      <xs:annotation>
+        <xs:documentation>Schema-permitted attribute form of the variable name. The standalone serializer maps this property from the Key child element, not this attribute.</xs:documentation>
+      </xs:annotation>
+    </xs:attribute>
+    <xs:attribute name="Value" type="xs:string" use="optional">
+      <xs:annotation>
+        <xs:documentation>Schema-permitted attribute form of the variable expression. The standalone serializer maps this property from the Value child element, not this attribute.</xs:documentation>
+      </xs:annotation>
+    </xs:attribute>
+  </xs:complexType>
+
+  <xs:complexType name="CellsType">
+    <xs:annotation>
+      <xs:documentation>Container for worksheet formula cells. The order of WorkCell elements determines their evaluation order.</xs:documentation>
+    </xs:annotation>
+    <xs:sequence>
+      <xs:element name="WorkCell" type="WorkCellType" minOccurs="0" maxOccurs="unbounded">
+        <xs:annotation>
+          <xs:documentation>One formula cell in the worksheet's ordered evaluation sequence.</xs:documentation>
+        </xs:annotation>
+      </xs:element>
+    </xs:sequence>
+  </xs:complexType>
+
+  <xs:complexType name="WorkCellType">
+    <xs:annotation>
+      <xs:documentation>Formula cell whose named result is available to later formulas. Empty formulas are skipped during worksheet evaluation.</xs:documentation>
+    </xs:annotation>
+    <xs:sequence>
+      <xs:element name="Id" type="xs:int" minOccurs="0">
+        <xs:annotation>
+          <xs:documentation>Optional integer identifier carried with the cell's evaluation result.</xs:documentation>
+        </xs:annotation>
+      </xs:element>
+      <xs:element name="Name" type="xs:string" minOccurs="0">
+        <xs:annotation>
+          <xs:documentation>Name used to register the formula result and refer to it in later formulas.</xs:documentation>
+        </xs:annotation>
+      </xs:element>
+      <xs:element name="Formula" type="xs:string" minOccurs="0">
+        <xs:annotation>
+          <xs:documentation>Power Fx expression evaluated for this cell. The expression is assigned to the cell's Name; an empty formula is skipped.</xs:documentation>
+        </xs:annotation>
+      </xs:element>
+      <xs:element name="Comments" type="xs:string" minOccurs="0">
+        <xs:annotation>
+          <xs:documentation>Optional descriptive notes for the cell.</xs:documentation>
+        </xs:annotation>
+      </xs:element>
+    </xs:sequence>
+    <xs:attribute name="Id" type="xs:int" use="optional">
+      <xs:annotation>
+        <xs:documentation>Schema-permitted attribute form of the cell identifier. The standalone serializer maps Id from the child element, not this attribute.</xs:documentation>
+      </xs:annotation>
+    </xs:attribute>
+    <xs:attribute name="Name" type="xs:string" use="optional">
+      <xs:annotation>
+        <xs:documentation>Schema-permitted attribute form of the cell name. The standalone serializer maps Name from the child element, not this attribute.</xs:documentation>
+      </xs:annotation>
+    </xs:attribute>
+    <xs:attribute name="Formula" type="xs:string" use="optional">
+      <xs:annotation>
+        <xs:documentation>Schema-permitted attribute form of the formula. The standalone serializer maps Formula from the child element, not this attribute.</xs:documentation>
+      </xs:annotation>
+    </xs:attribute>
+    <xs:attribute name="Comments" type="xs:string" use="optional">
+      <xs:annotation>
+        <xs:documentation>Schema-permitted attribute form of the cell comments. The standalone serializer maps Comments from the child element, not this attribute.</xs:documentation>
+      </xs:annotation>
+    </xs:attribute>
+  </xs:complexType>
+
+  <xs:complexType name="TestScenariosType">
+    <xs:annotation>
+      <xs:documentation>Container for named worksheet test scenarios.</xs:documentation>
+    </xs:annotation>
+    <xs:sequence>
+      <xs:element name="TestScenario" type="TestScenarioType" minOccurs="0" maxOccurs="unbounded">
+        <xs:annotation>
+          <xs:documentation>A scenario containing optional variable overrides and expected cell outputs.</xs:documentation>
+        </xs:annotation>
+      </xs:element>
+    </xs:sequence>
+  </xs:complexType>
+
+  <xs:complexType name="TestScenarioType">
+    <xs:annotation>
+      <xs:documentation>One worksheet test case. Its input values override the worksheet's default variables only while this scenario is evaluated.</xs:documentation>
+    </xs:annotation>
+    <xs:sequence>
+      <xs:element name="Inputs" type="VariablesType" minOccurs="0">
+        <xs:annotation>
+          <xs:documentation>Optional variable values for this scenario; matching worksheet variables are overridden for the scenario run.</xs:documentation>
+        </xs:annotation>
+      </xs:element>
+      <xs:element name="ExpectedCells" type="ExpectedCellsType" minOccurs="0">
+        <xs:annotation>
+          <xs:documentation>Optional expected cell results. Values are compared ordinally with each cell's displayed output string.</xs:documentation>
+        </xs:annotation>
+      </xs:element>
+    </xs:sequence>
+    <xs:attribute name="Name" type="xs:string" use="optional">
+      <xs:annotation>
+        <xs:documentation>Name used to identify and optionally select this test scenario.</xs:documentation>
+      </xs:annotation>
+    </xs:attribute>
+  </xs:complexType>
+
+  <xs:complexType name="ExpectedCellsType">
+    <xs:annotation>
+      <xs:documentation>Container for expected outputs of named formula cells.</xs:documentation>
+    </xs:annotation>
+    <xs:sequence>
+      <xs:element name="Cell" type="ExpectedCellType" minOccurs="0" maxOccurs="unbounded">
+        <xs:annotation>
+          <xs:documentation>An expected displayed value for one worksheet formula cell.</xs:documentation>
+        </xs:annotation>
+      </xs:element>
+    </xs:sequence>
+  </xs:complexType>
+
+  <xs:complexType name="ExpectedCellType">
+    <xs:annotation>
+      <xs:documentation>Expected displayed output for a cell. A name that does not identify a formula cell fails the scenario check.</xs:documentation>
+    </xs:annotation>
+    <xs:sequence>
+      <xs:element name="Name" type="xs:string" minOccurs="0">
+        <xs:annotation>
+          <xs:documentation>Name of the formula cell whose output is being checked.</xs:documentation>
+        </xs:annotation>
+      </xs:element>
+      <xs:element name="Value" type="xs:string" minOccurs="0">
+        <xs:annotation>
+          <xs:documentation>Expected displayed output string, compared to the actual display value using ordinal string comparison.</xs:documentation>
+        </xs:annotation>
+      </xs:element>
+    </xs:sequence>
+  </xs:complexType>
+
+</xs:schema>

@@ -1,18 +1,39 @@
 <?xml version="1.0" encoding="utf-8"?>
 <WorkSheet xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
            xsi:noNamespaceSchemaLocation="../../schemas/Mapping.xsd">
-    
+
     <Name>Station temperature summary</Name>
     <Variables>
-        <Variable><Key>InputRecord</Key><Value>{Amount:1}</Value></Variable>
-        <Variable><Key>State</Key><Value>0</Value></Variable>
+        <Variable>
+            <Key>InputRecord</Key>
+            <Value>
+                <![CDATA[
+            {Name:"Hamburg",Temperature: 12.0}
+            ]]>
+            </Value>
+        </Variable>
+        <Variable>
+            <Key>State</Key>
+            <Value>
+                <![CDATA[
+            {Min: 0.0,Sum: 0.0, Cnt: 0, Max: 0.0}
+            ]]></Value>
+        </Variable>
     </Variables>
 
     <Cells>
         <WorkCell>
             <Id>1</Id>
             <Name>UpdatedState</Name>
-            <Formula>If(IsBlank(State), Concatenate(Text(Value(InputRecord.Temperature)), &quot;|&quot;, Text(Value(InputRecord.Temperature)), &quot;|&quot;, Text(Value(InputRecord.Temperature)), &quot;|1&quot;), Concatenate(Text(Min(Value(Index(Split(State, &quot;|&quot;), 1).Value), Value(InputRecord.Temperature))), &quot;|&quot;, Text(Max(Value(Index(Split(State, &quot;|&quot;), 2).Value), Value(InputRecord.Temperature))), &quot;|&quot;, Text(Value(Index(Split(State, &quot;|&quot;), 3).Value) + Value(InputRecord.Temperature)), &quot;|&quot;, Text(Value(Index(Split(State, &quot;|&quot;), 4).Value) + 1)))</Formula>
+            <Formula>
+                <![CDATA[
+            {
+                Min: If(InputRecord.Temperature < State.Min, InputRecord.Temperature, State.Min),
+                Sum: InputRecord.Temperature + State.Sum, 
+                Cnt: 1 + State.Cnt, 
+                Max: If(InputRecord.Temperature > State.Max, InputRecord.Temperature, State.Max)
+                }
+            ]]></Formula>
         </WorkCell>
     </Cells>
 </WorkSheet>

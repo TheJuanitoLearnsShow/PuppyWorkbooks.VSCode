@@ -1,248 +1,274 @@
 ---
 name: puppyworkbooks-integration-xml
-description: Create, edit, and validate PuppyWorkbooks XML integration definitions containing CSV, SQL, JSON, or HTTP I/O and worksheet-driven Map, Filter, Reduce, or Switch steps with mock data testing.
+description: Create, modify, and validate PuppyWorkbooks integration pipelines and their separate Power Fx worksheet XML files, including mock and scenario testing.
 ---
 
-# PuppyWorkbooks Integration XML
+# PuppyWorkbooks integration and worksheet XML
 
-Use this skill to create, modify, inspect, and validate XML integration pipeline definitions for PuppyWorkbooks.
+Use this skill when generating an integration, its worksheets, or a standalone worksheet. The annotated worksheet schema is bundled at `references/WorkSheet.xsd`; obtain `Integration.xsd` from the supplied schemas. Consult them for every step's supported attributes, child elements, order, and types; schema-valid XML is necessary but does not guarantee runnable formulas, credentials, or providers. Do not assume access to application source or samples.
 
-## Reference Patterns
+## Workflow and layout
 
-This skill is self-contained: every construct you need is documented inline below. You do not need access to any source repository or sample project. The most common pipeline shapes are:
+1. Establish the incoming record fields and types, transformations, routing, grouping, destinations, and desired test cases. Ask for missing connection details rather than inventing credentials.
+2. Prefer **separate worksheet files** in a `worksheets/` folder next to the integration. Use `<Worksheet FilePath="worksheets/name.xml" />` in each `Map`, `Filter`, `Reduce`, or `Switch`. The referenced file has a `<WorkSheet>` root. Paths are relative to the owning integration, including references inside switch branches; referenced mock files and child integrations are also relative to their owning integration. Inline `<Worksheet>` is supported when explicitly requested or appropriate for a tiny definition.
+3. Generate complete, consistent files, including every referenced worksheet and any referenced mock files. Use realistic non-secret mock data and unique, stable step IDs. Copy the actual supplied schemas into `schemas/` beside the integration and add `xsi:noNamespaceSchemaLocation` to each XML root, using a path relative to that XML file (for example, `schemas/Integration.xsd` and `../schemas/WorkSheet.xsd`). Declare `xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"`; the schemas have no target namespace. These hints let schema-aware editors load the correct XSD while authoring. Validate the integration and each separate worksheet with an XSD-aware validator, then run safe mock and worksheet scenario checks using the CLI below and inspect results.
 
-- **File pipeline**: A provider-specific input element such as `<CsvInput>` or `<SqlInput>`, one or more `Map`/`Filter`/`Reduce` steps referencing external worksheets, and a provider-specific output element such as `<CsvOutput>` (see the full structure and step examples below).
-- **Conditional routing**: A `Switch` step with inline worksheet boolean cells and multiple execution `Branch` blocks (see the `Switch` section).
-- **HTTP endpoints**: `<HttpInput>`/`<HttpOutput>` steps driven by `<HttpConfigurations>` (see the structure example and input/output sections).
-- **Mock scenarios**: One or more named mock data sources for edge-case and volume testing (see "Defining Mock Data for Testing").
-- **Standalone worksheets**: Map/Filter/Reduce worksheet definitions used within pipeline steps (see the companion `puppyworkbooks-workbook-mapping` skill).
+Suggested deliverable layout:
 
-## Pipeline Architecture & XML Structure
+```text
+integration.xml
+schemas/
+  Integration.xsd
+  WorkSheet.xsd
+worksheets/
+  normalize.xml
+  active.xml
+mocks/
+  priority.csv
+```
 
-Integration pipelines are declared under a root `<Integration Name="...">` with child `<Steps>`. Optional `<HttpConfigurations>` can precede `<Steps>`.
+## A complete mockable example
+
+`integration.xml`:
 
 ```xml
 <?xml version="1.0" encoding="utf-8"?>
-<Integration Name="OrderProcessing">
-  <HttpConfigurations>
-    <HttpConfiguration Name="BillingApi" BaseUrl="https://api.example.com/v1/" HttpClientName="billing-client">
-      <Headers>
-        <Header Name="Authorization" Value="Bearer secret-token" />
-        <Header Name="Accept" Value="application/json" />
-      </Headers>
-    </HttpConfiguration>
-  </HttpConfigurations>
+<Integration xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+             xsi:noNamespaceSchemaLocation="schemas/Integration.xsd"
+             Name="Orders">
   <Steps>
-    <!-- Pipeline steps defined in sequential execution order -->
+    <CsvInput Id="orders" FilePath="orders.csv">
+      <MockDataSources>
+        <MockData Name="Standard">Name,Amount
+Alice,10
+Bob,20</MockData>
+        <MockData Name="Priority" FilePath="mocks/priority.csv" />
+      </MockDataSources>
+    </CsvInput>
+    <Map Id="normalize"><Worksheet FilePath="worksheets/normalize.xml" /></Map>
+    <Sort Id="sort" Field="Name" />
+    <CsvOutput Id="output" FilePath="result.csv" />
   </Steps>
 </Integration>
 ```
 
-The pipeline executes steps in declaration order for each record yielded by the primary input element (except when `Reduce` is present, which aggregates all records and passes the final state record to subsequent output steps).
+`worksheets/normalize.xml`:
 
-## Step Types & Configuration
-
-### 1. Input Provider Elements
-Yields records sequentially into the pipeline.
-- **CSV**: `<CsvInput Id="source" FilePath="data/orders.csv" />`
-- **SQL**: `<SqlInput Id="source" ConnectionString="Server=...;Database=..." Query="SELECT Id, Customer, Amount FROM Orders" />` (or child `<Query>SELECT ...</Query>`)
-- **HTTP**: `<HttpInput Id="source" HttpConfiguration="BillingApi" Endpoint="invoices" JsonPath="$.data.items" HttpMethod="GET" />`
-- **JSON file**: `<JsonInput Id="source" FilePath="data/orders.json" JsonPath="$.items" />`
-- **XML file**: `<XmlInput Id="source" FilePath="data/orders.xml" XmlItemElement="Order" />`
-
-Each provider element has its own attributes: file readers use `FilePath`; SQL uses `ConnectionString` and optional `Query`; HTTP uses `HttpConfiguration`, `Endpoint`, `HttpMethod`, and `JsonPath`; JSON uses `FilePath` and `JsonPath`; XML uses `FilePath` and `XmlItemElement`. Input elements may also use `MockCsvFilePath` and mock-data child elements as described below.
-
-### 2. `Map` (Record Transformation)
-Transforms the incoming record by evaluating a Power Fx worksheet. Each non-empty formula cell becomes a field in the output record matching the cell's `Name`.
-- **Referenced Worksheet**: `<Map Id="transform"><Worksheet FilePath="worksheets/order_map.xml" /></Map>`
-- **Inline Worksheet**:
-  ```xml
-  <Map Id="transform">
-    <Worksheet>
-      <Name>OrderTransform</Name>
-      <Cells>
-        <WorkCell>
-          <Id>1</Id>
-          <Name>OrderId</Name>
-          <Formula>InputRecord.Id</Formula>
-        </WorkCell>
-        <WorkCell>
-          <Id>2</Id>
-          <Name>TotalWithTax</Name>
-          <Formula>AddTax(Value(InputRecord.Amount))</Formula>
-        </WorkCell>
-      </Cells>
-    </Worksheet>
-  </Map>
-  ```
-
-### 3. `Filter` (Record Inclusion / Exclusion)
-Evaluates a worksheet expression. The boolean result of the final non-empty formula cell determines whether the record proceeds.
-- Attributes: `KeepWhenTrue="true"` (default) keeps matching records; `KeepWhenTrue="false"` discards matching records.
-- Example:
-  ```xml
-  <Filter Id="activeFilter" KeepWhenTrue="true">
-    <Worksheet>
-      <Name>ActiveOnly</Name>
-      <Cells>
-        <WorkCell>
-          <Id>1</Id>
-          <Name>ShouldKeep</Name>
-          <Formula>InputRecord.Status = &quot;Active&quot; And Value(InputRecord.Amount) &gt; 0</Formula>
-        </WorkCell>
-      </Cells>
-    </Worksheet>
-  </Filter>
-  ```
-
-### 4. `Reduce` (Batch Aggregation)
-Accumulates state across all input records.
-- Attributes / Elements:
-  - `InitialStateJson`: Initial accumulator value as JSON (e.g., `0`, `{}`, `{"Count": 0, "Sum": 0}`).
-  - `OutputField`: Name of the record field that stores the resulting accumulator value.
-  - `Worksheet`: Accesses `State` (previous accumulator value) and `InputRecord`.
-- Example:
-  ```xml
-  <Reduce Id="calculateTotal" OutputField="Summary">
-    <InitialStateJson>0</InitialStateJson>
-    <Worksheet>
-      <Name>SumAmounts</Name>
-      <Cells>
-        <WorkCell>
-          <Id>1</Id>
-          <Name>Summary</Name>
-          <Formula>State + Value(InputRecord.Amount)</Formula>
-        </WorkCell>
-      </Cells>
-    </Worksheet>
-  </Reduce>
-  ```
-
-### 5. `Switch` (Conditional Routing)
-Evaluates a worksheet for each record and dispatches the record to one or more matching branches.
-- Contains a `<Worksheet>` defining boolean cells and one or more `<Branch WorkCell="CellName">` blocks.
-- All branches whose referenced `WorkCell` evaluates to `true` will execute in XML declaration order.
-- Branches can contain `Map`, `Filter`, `Reduce`, or nested `Switch` steps; input and output provider steps cannot be nested inside a branch.
-- Example:
-  ```xml
-  <Switch Id="routeByRegion">
-    <Worksheet>
-      <Name>RegionRouter</Name>
-      <Cells>
-        <WorkCell>
-          <Id>1</Id>
-          <Name>IsDomestic</Name>
-          <Formula>InputRecord.Country = &quot;US&quot;</Formula>
-        </WorkCell>
-        <WorkCell>
-          <Id>2</Id>
-          <Name>IsInternational</Name>
-          <Formula>InputRecord.Country &lt;&gt; &quot;US&quot;</Formula>
-        </WorkCell>
-      </Cells>
-    </Worksheet>
-    <Branch WorkCell="IsDomestic">
-      <Map Id="domesticMap">
-        <Worksheet FilePath="worksheets/domestic.xml" />
-      </Map>
-    </Branch>
-    <Branch WorkCell="IsInternational">
-      <Map Id="internationalMap">
-        <Worksheet FilePath="worksheets/intl.xml" />
-      </Map>
-    </Branch>
-  </Switch>
-  ```
-
-### 6. Output Provider Elements
-Writes the current record to an external sink and appends status metadata (`<step-id>.Status`, `<step-id>.StatusMessage`, `<step-id>.AffectedRows`).
-- **CSV**: `<CsvOutput Id="csvSink" FilePath="output/results.csv" />`
-- **JSON**: `<JsonOutput Id="jsonSink" FilePath="output/results.json" />`
-- **XML**: `<XmlOutput Id="xmlSink" FilePath="output/results.xml" XmlRootElement="Orders" XmlRecordElement="Order" />`
-- **SQL**: `<SqlOutput Id="sqlSink" ConnectionString="..." TableName="ProcessedOrders" />` (or with custom `Query="INSERT INTO ..."` or child `<Query>INSERT INTO ...</Query>`)
-- **HTTP**: `<HttpOutput Id="httpSink" HttpConfiguration="BillingApi" Endpoint="archive" HttpMethod="POST" PayloadFormat="Json" />`
-
-Each output element accepts only attributes that apply to its provider: file writers use `FilePath`; SQL uses `ConnectionString`, `TableName`, and optional `Query`; HTTP uses `HttpConfiguration`, `Endpoint`, `HttpMethod`, and `PayloadFormat`; XML uses `FilePath`, `XmlRootElement`, and `XmlRecordElement`.
-
----
-
-## Defining Mock Data for Testing
-
-To safely test integrations without external databases, network calls, or input files, define mock data on input provider elements:
-
-### 1. Inline Mock CSV
 ```xml
-<CsvInput Id="source" FilePath="production/path.csv">
-  <MockCsv>
-Id,Customer,Amount,Status
-101,Acme Corp,250.00,Active
-102,Beta LLC,120.50,Inactive
-103,Gamma Inc,85.00,Active
-  </MockCsv>
-</CsvInput>
+<?xml version="1.0" encoding="utf-8"?>
+<WorkSheet xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+           xsi:noNamespaceSchemaLocation="../schemas/WorkSheet.xsd">
+  <Name>Normalize</Name>
+  <Variables>
+    <Variable><Key>InputRecord</Key><Value>{Name: "Example", Amount: "5"}</Value></Variable>
+  </Variables>
+  <Cells>
+    <WorkCell><Id>1</Id><Name>Name</Name><Formula>InputRecord.Name</Formula></WorkCell>
+    <WorkCell><Id>2</Id><Name>DoubleAmount</Name><Formula>Value(InputRecord.Amount) * 2</Formula></WorkCell>
+  </Cells>
+</WorkSheet>
 ```
 
-### 2. Named Mock Scenarios
-Define multiple scenarios within `<MockDataSources>` for edge-case and volume testing:
-```xml
-<CsvInput Id="source" FilePath="data.csv">
-  <MockDataSources>
-    <MockData Name="Standard">
-Id,Amount,Status
-1,100,Active
-2,200,Active
-    </MockData>
-    <MockData Name="Empty" FilePath="mocks/empty.csv" />
-    <MockData Name="TaxExempt">
-Id,Amount,Status
-3,500,Exempt
-    </MockData>
-  </MockDataSources>
-</CsvInput>
+`mocks/priority.csv` contains populated mock records:
+
+```csv
+Name,Amount
+Cara,30
+Drew,40
 ```
 
-### 3. External Mock Files
-Use the `MockCsvFilePath` attribute on an input element or `FilePath` attribute on `<MockData>`:
+The sample `InputRecord` variable enables standalone evaluation; the integration supplies the actual record at runtime. In particular, keep any input fields needed later by explicitly projecting them in the map worksheet. Resolve schema-location paths from the XML file's own directory; if a standalone worksheet is stored outside `worksheets/`, adjust its path accordingly.
+
+## Integration structure and steps
+
+The root sequence is optional `Comments`, `HttpConfigurations`, `SecretManager`, then `Steps`. Place steps in execution order. Consult the bundled schema before generating configuration not shown here.
+
+| Element | Purpose and authoring notes |
+| --- | --- |
+| `CsvInput` | Read CSV; `FilePath` points to a file, and the first row is headers. Values are strings; use `Value` for numeric formulas. |
+| `JsonInput` | Read JSON with `FilePath` and optional `JsonPath` such as `$.items[*]`. |
+| `XmlInput` | Read XML with `FilePath` and `XmlItemElement` for repeating records. |
+| `FileSystemInput` | Enumerate files using `FilePath`, optionally `AddFileSizeField`, `AddCreatedOnDate`, and `AddLastModifiedDateField`. |
+| `ServiceBusInput` | Consume JSON-object messages; specify `ConnectionString`, `TopicName`, and `SubscriptionName`. Requires a configured Azure Service Bus resource. |
+| `SqlProvider` | Query or write SQL via `ConnectionString` and a `<Query>` child, or `TableName` for an insert. `<SqlParam Name="@Id" FromField="Id" />` binds an incoming field; `FromValue` is the alternative. The host needs a vendor-specific connection factory. |
+| `HttpProvider` | Read or send using `HttpConfiguration`, `Endpoint`, `HttpMethod`, optional `JsonPath` and `PayloadFormat` (`Json`, `Xml`, `Csv`). Configure named clients and credentials in `HttpConfigurations` as needed. |
+| `MemoryProvider` | Programmatic input/output; a child integration can receive its parent record through its first memory provider. Do not assume it contains data when run on its own. |
+| `Map` | Evaluate a worksheet for each record. Its named non-empty formula cells form the **replacement** record; project all fields required downstream. |
+| `Filter` | Keep or discard according to the final evaluated cell; `KeepWhenTrue="false"` reverses the default. |
+| `Reduce` | Maintain state per group; use `InitialStateJson` or `InitialState`, optional `GroupByField`, and `OutputField`. The cell matching `OutputField` supplies the next state; otherwise the set of cell results supplies it. Do not assume the last cell is used. See reduction caveat below. |
+| `Sort` | Buffer and stably sort on required `Field`; `Descending="true"` reverses ascending order. Numeric values compare numerically and text case-insensitively. |
+| `Switch` | Evaluate named Boolean worksheet cells. Each true branch executes in declaration order on the rows produced by earlier matching branches; no match passes the original row through. Branch names must identify worksheet cells. |
+| `RunIntegration` | Run `FilePath` child once per row; optional `FromField` supplies just that value. Child data is injected into the first `MemoryProvider`; the parent continues with its original row, not the child's results. |
+| `CsvOutput`, `JsonOutput`, `XmlOutput` | Write rows to `FilePath`. XML also accepts `XmlRootElement` and `XmlRecordElement`. |
+
+A first file or Service Bus input establishes rows; otherwise processing starts from an empty row. A later input runs per incoming row and merges returned fields, with the input winning collisions. External providers also run per row; returned fields merge into it. Output status may appear in `<id>.Status`, `<id>.StatusMessage`, and `<id>.AffectedRows`; file outputs also supply `<id>.FilePath` and `<id>.LineNumber`.
+
+**Switch caution:** the XSD permits file outputs in branches, but the default runner does not execute them there. Use maps, filters, reducers, nested switches, or unified providers in branches; keep file outputs outside. For a `Reduce`, the default runner's top-level reducer maintains state while forwarding original records, and defers downstream file outputs; do not assume those outputs contain a final aggregate. Verify the actual results with mock debug output, especially with grouped, nested, or multiple reducers.
+
+For example, references remain separate for routing and reducing:
+
 ```xml
-<CsvInput Id="source" FilePath="data.csv" MockCsvFilePath="testdata/mock_orders.csv" />
+<Switch Id="route">
+  <Worksheet FilePath="worksheets/route.xml" />
+  <Branch WorkCell="IsPreferred">
+    <Map Id="preferred"><Worksheet FilePath="worksheets/preferred.xml" /></Map>
+  </Branch>
+</Switch>
+<Reduce Id="sum" OutputField="Total" GroupByField="Category">
+  <InitialStateJson>0</InitialStateJson>
+  <Worksheet FilePath="worksheets/sum.xml" />
+</Reduce>
 ```
 
-### 4. HTTP Reader Mock JSON
-For `<HttpInput>`, provide mock JSON inline or via file path:
+The routing worksheet needs an `IsPreferred` Boolean cell. The sum worksheet needs a `Total` cell such as `State + Value(InputRecord.Amount)`. Ensure previous maps preserve `Amount` and `Category`.
+
+## Worksheet rules
+
+The standalone sequence is `Name`, optional `Variables`, `Cells`, then optional `TestScenarios`. Prefer child elements, not the attribute forms permitted by the XSD: the standalone serializer maps `Key`, `Value`, `Id`, `Name`, `Formula`, and `Comments` from children. Variables contain Power Fx expressions, evaluated before cells; cells run in order, and later cells can refer to earlier cell names. Use unique Power Fx-compatible names.
+
+Formulas have no Excel-style leading `=`. In XML escape `&` as `&amp;`, `<` as `&lt;`, and, as appropriate, `>` and quotation marks as `&gt;` and `&quot;`. Integration worksheets use `InputRecord.FieldName`; reducers additionally use `State`. Common Power Fx functions include `If`, `Coalesce`, `Value`, `Text`, `Upper`, `Lower`, and `Round`; verify availability and types through execution. `AddTax` adds 7%; `AsyncSample` and file-reading `FileLines` are also custom functions. Avoid real file/network dependencies in mock tests.
+
+### Worksheet mock scenarios
+
+`TestScenarios` are worksheet-level mocks, independent of integration mock sources. Append this after `Cells` in `worksheets/normalize.xml` from the complete example above:
+
 ```xml
-<HttpInput Id="apiSource" HttpConfiguration="BillingApi" Endpoint="users" JsonPath="$.items">
-  <MockData>
-    {
-      "items": [
-        {"id": 1, "name": "Alice", "role": "Admin"},
-        {"id": 2, "name": "Bob", "role": "User"}
-      ]
-    }
-  </MockData>
-</HttpInput>
+<TestScenarios>
+  <TestScenario Name="SingleOrder">
+    <Inputs><Variable><Key>InputRecord</Key><Value>{Name: "Ada", Amount: "7"}</Value></Variable></Inputs>
+    <ExpectedCells><Cell><Name>Name</Name><Value>Ada</Value></Cell></ExpectedCells>
+  </TestScenario>
+</TestScenarios>
 ```
 
----
+Each scenario runs a fresh worksheet with input expressions overriding or adding variables. Expected values are exact displayed strings, not typed comparisons; inspect formatting in the target environment. A missing expected cell fails. Standalone test mode does not apply the normal input-data override.
 
-## Verification Using the CLI Tool
+## Mocking, safety, and CLI
 
-The `puppyworkbooks.cli` CLI executable is available directly in the system's PATH.
+Input steps and unified providers accept mock data, typically inline CSV for non-HTTP inputs and JSON for HTTP. Use `<MockDataSources><MockData Name="...">...</MockData></MockDataSources>` as in the example, or `FilePath` to refer to a mock file. A scenario name selects its matching mock source; if absent, the first source is used. Missing mock input data can fail. Selecting specific IDs mocks only those IDs: **all other steps may still access real systems or write files**. `ALL` selects all steps and suppresses real output writes, but it is not a security sandbox: loading secrets, reading referenced files, formula functions, and child integration setup can still have side effects. Use harmless values and do not run untrusted XML.
 
-### Running Integrations in Mock Mode
-Run the integration with mock data enabled for all steps or selected steps, and inspect per-step execution with `--debug`:
+Assuming `PuppyWorkbooks.CLI.exe` is on `PATH`:
 
 ```powershell
-# Run using mock data for all input steps with full debug output
-puppyworkbooks path/to/integration.xml --use-mock-data-for-steps ALL --debug
-
-# Run a specific named mock scenario
-puppyworkbooks path/to/integration.xml --use-mock-data-for-steps ALL --scenario TaxExempt --debug
-
-# Run using mock data for specific step IDs
-puppyworkbooks path/to/integration.xml --use-mock-data-for-steps source --debug
+# Run integration with all eligible steps mocked; inspect step/cell diagnostics.
+PuppyWorkbooks.CLI.exe integration.xml --use-mock-data-for-steps ALL --scenario Standard --debug
+# Mock only these IDs; other IDs are live.
+PuppyWorkbooks.CLI.exe integration.xml --use-mock-data-for-steps orders,output --debug
+# Generate an HTML audit report without running the integration.
+PuppyWorkbooks.CLI.exe integration.xml --html-report audit.html
+# Execute a worksheet normally, or execute all/one worksheet test scenarios.
+PuppyWorkbooks.CLI.exe worksheets/normalize.xml
+PuppyWorkbooks.CLI.exe worksheets/normalize.xml --test-mode=true
+PuppyWorkbooks.CLI.exe worksheets/normalize.xml --test-mode=true --scenario SingleOrder
 ```
 
-### Mock Execution Behavior
-- When an input provider step runs under mock mode, it supplies records from its configured inline mock data or mock file.
-- When an output provider step runs under mock mode (or when `--use-mock-data-for-steps ALL` is specified), output writing uses an in-memory mock provider so no disk files or remote databases are altered.
-- `--debug` outputs formatted JSON showing every step's input record, intermediate cell calculations, and filter/branch evaluation results.
+The scenario commands require the `TestScenarios` block above. For normal worksheet execution, `--input-data-path inputs.json` reads an object keyed by existing variable/cell names, with values interpreted as Power Fx expressions; for example `{"Multiplier":"3"}`. For a Power Fx string literal use JSON such as `{"Customer":"\"Ada\""}`. Check printed results and errors, not just the process exit code. Test empty input, invalid/blank values, every route and output, and a named and unmatched mock scenario when relevant.
+
+Never place real passwords, tokens, or connection strings in generated fixtures. Use `SecretManager` definitions and `{{ secrets.Name }}` placeholders where supported; see the bundled schema for provider-specific options. A schema-valid configuration may still require host configuration or a real service when not mocked.
+
+---
+
+## Power Fx Syntax Rules & Best Practices
+
+PuppyWorkbooks uses Microsoft Power Fx as its formula expression engine.
+
+### Essential Rules
+1. **No Leading Equals Sign (`=`)**: Write formulas directly without Excel's leading `=`.
+   - Correct: `InputRecord.Price * 1.05`
+   - Incorrect: `=InputRecord.Price * 1.05`
+2. **XML Entity Escaping**: Because formulas reside in XML elements, special XML characters must be escaped:
+   - `&` (string concatenation or logical AND): Use `&amp;` (e.g., `InputRecord.FirstName &amp; &quot; &quot; &amp; InputRecord.LastName`)
+   - `"` (quote literal): Use `&quot;` inside attributes or when escaping text
+   - `<` (less than): Use `&lt;` (e.g., `Value(InputRecord.Age) &lt; 65`)
+   - `>` (greater than): Use `&gt;` (e.g., `Value(InputRecord.Amount) &gt; 100`)
+3. **Record Access in Integration Context**:
+   - Access fields on the incoming record using `InputRecord.FieldName` (e.g., `InputRecord.Amount`).
+   - For backwards compatibility, direct field names (e.g., `Amount`) are also bound if present.
+   - For `Reduce` steps, access previous accumulated state using `State` (e.g., `State + InputRecord.Amount`).
+
+---
+
+## Power Fx Syntax & Built-in Functions Reference
+
+### Operators
+- **Arithmetic**: `+`, `-`, `*`, `/`, `^` (power)
+- **Comparison**: `=` (equal), `<>` (not equal), `<`, `>`, `<=`, `>=`
+- **Text**: `&` (concatenation)
+- **Logical**: `And` (or `&&`), `Or` (or `||`), `Not` (or `!`)
+
+### Conditional & Logical Functions
+- `If(condition, trueValue, falseValue)`: Conditional branching. Supports multiple condition pairs: `If(cond1, val1, cond2, val2, defaultValue)`.
+- `Switch(expression, match1, val1, match2, val2, defaultVal)`: Multi-way branching based on value.
+- `Coalesce(val1, val2, ...)`: Returns first non-blank, non-null value.
+- `IsBlank(value)` / `IsBlankOrError(value)`: Checks if a value is blank.
+- `Blank()`: Returns a blank/null value.
+
+### Text & String Functions
+- `Concatenate(str1, str2, ...)`: Joins strings (or use `&amp;`).
+- `Upper(text)` / `Lower(text)`: Converts string casing.
+- `Trim(text)`: Removes leading, trailing, and excessive internal spaces.
+- `Left(text, count)` / `Right(text, count)` / `Mid(text, start, count)`: Substring extraction.
+- `Len(text)`: String length.
+- `Replace(text, start, count, newText)` / `Substitute(text, oldText, newText)`: String replacement.
+- `Text(numberOrDate, [format])`: Formats numbers or dates into strings.
+- `Value(text)`: Parses numeric string into decimal number (essential when processing CSV string inputs).
+
+### Mathematical & Numerical Functions
+- `Round(num, digits)` / `RoundUp(num, digits)` / `RoundDown(num, digits)`
+- `Abs(num)`: Absolute value.
+- `Sqrt(num)`: Square root.
+- `Power(base, exponent)`: Exponential calculation.
+- `Mod(number, divisor)`: Modulo/remainder.
+- `Min(val1, val2, ...)` / `Max(val1, val2, ...)`: Extremes.
+- `Sum(tableOrList, [expression])` / `Average(...)`: Aggregate calculations.
+
+### Date & Time Functions
+- `Date(year, month, day)` / `Time(hour, minute, second)` / `DateTime(year, month, day, hour, minute, second)`
+- `Now()` / `Today()`: Current date/time.
+- `Year(date)` / `Month(date)` / `Day(date)` / `Hour(time)` / `Minute(time)` / `Second(time)`
+- `DateAdd(date, delta, TimeUnit)` / `DateDiff(date1, date2, TimeUnit)`: Date arithmetic (e.g., `TimeUnit.Days`, `TimeUnit.Months`).
+
+### Table & Collection Functions
+- `[item1, item2, item3]`: Inline array/table literal.
+- `{Field1: val1, Field2: val2}`: Inline record literal.
+- `Table({Col: 1}, {Col: 2})`: Creates a structured table.
+- `First(table)` / `Last(table)`: Retrieves first/last record.
+- `CountRows(table)`: Counts rows in table.
+- `LookUp(table, condition, [resultExpression])`: Finds first matching record or projected expression.
+- `Filter(table, condition)`: Filters rows from table.
+
+---
+
+## Custom PuppyWorkbooks Power Fx Functions
+
+PuppyWorkbooks registers custom reflection functions available in formulas:
+
+1. `AddTax(amount: Decimal) -> Decimal`
+   - Adds 7% tax to decimal input: `AddTax(100.00) -> 107.00`.
+   - Example: `<Formula>AddTax(Value(InputRecord.Price))</Formula>`
+2. `FileLines(filePath: String) -> Table<Price: Decimal>`
+   - Reads file lines from `filePath` and exposes them as a table containing a decimal `Price` column.
+   - Example: `<Formula>Sum(FileLines(&quot;prices.txt&quot;), Price)</Formula>`
+3. `AsyncSample(option: String) -> Record<AsyncNewValue: String>`
+   - Sample asynchronous function returning a record with `AsyncNewValue`.
+
+---
+
+## External Power Fx Documentation
+
+For in-depth reference on language features, grammar, and function signatures:
+- Microsoft Power Fx Overview: [https://learn.microsoft.com/en-us/power-platform/power-fx/overview](https://learn.microsoft.com/en-us/power-platform/power-fx/overview)
+- Microsoft Power Fx Formula Reference: [https://learn.microsoft.com/en-us/power-platform/power-fx/formula-reference](https://learn.microsoft.com/en-us/power-platform/power-fx/formula-reference)
+
+---
+
+## Validating Worksheets with the CLI Tool
+
+The `puppyworkbooks` CLI executable is available in the system's PATH.
+
+### Direct Worksheet Evaluation
+Evaluate a standalone worksheet XML file or integration mapping file directly to verify formulas and cell output:
+
+```powershell
+puppyworkbooks path/to/worksheet.xml
+```

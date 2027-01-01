@@ -1,77 +1,99 @@
 ---
 name: puppyworkbooks-workbook-mapping
-description: Create, edit, and validate PuppyWorkbooks worksheet mapping files and Power Fx formulas for integration transformations, calculations, and standalone workbooks.
+description: Create and validate standalone PuppyWorkbooks worksheet XML and separate Power Fx worksheets for integration steps, with test scenarios.
 ---
 
-# PuppyWorkbooks Workbook Mapping & Power Fx
+# PuppyWorkbooks worksheet XML
 
-Use this skill when authoring, modifying, or reviewing PuppyWorkbooks `<WorkSheet>` XML files, including mapping worksheets for `Map`, `Filter`, `Reduce`, or `Switch` integration steps, as well as standalone calculation workbooks.
+Use this skill for a standalone worksheet or for a worksheet referenced by a PuppyWorkbooks integration. The annotated `references/WorkSheet.xsd` defines its XML contract. Use an XSD-aware validator as well as the CLI: schema validity alone does not check Power Fx expressions or runtime inputs.
 
-## Reference Examples
+## File layout and linking
 
-This skill is self-contained: every construct you need is documented inline below. You do not need access to any source repository or sample project. The common worksheet patterns are:
+Prefer one `<WorkSheet>` XML file per worksheet in a `worksheets/` folder beside the integration. Reference it from each integration step, for example:
 
-- **Record transformation (Map)**: Each formula cell projects a field into the emitted record (see the multi-cell example in "Worksheet XML Structure").
-- **Record filtering (Filter)**: A final boolean cell decides record inclusion, e.g. `Value(InputRecord.Amount) &gt; 100`.
-- **State accumulation (Reduce)**: Cells combine the previous `State` with the current `InputRecord`, e.g. `State + Value(InputRecord.Amount)`.
-- **Multi-cell formula chain**: Declare `Variables` (including a sample `InputRecord`) and chain cells that reference earlier cell names, arrays, and records (see the example below).
+```xml
+<Map Id="normalize"><Worksheet FilePath="worksheets/normalize.xml" /></Map>
+```
 
-## Worksheet XML Structure
+The path is relative to the owning integration, including references in switch branches. Create all referenced files. An inline `<Worksheet>` is supported when requested or useful for a very small example, but separate files are easier to reuse and test. For a full integration, use the `puppyworkbooks-integration-xml` skill and its integration schema if available.
 
-A worksheet file defines variables and formula-evaluated cells:
+When generating XML, make the schema available beside the files (for example, copy the supplied XSD to `schemas/WorkSheet.xsd`) and put `xsi:noNamespaceSchemaLocation` on the `<WorkSheet>` root. The location is relative to that XML file, so a worksheet in `worksheets/` should use `../schemas/WorkSheet.xsd`; a standalone file elsewhere needs the matching relative path. Declare `xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"`. This gives schema-aware editors a resolvable validation hint; it does not embed the schema.
+
+## Worksheet structure
+
+A standalone worksheet uses `<WorkSheet>` (capital `S`). Use child elements in the following sequence; attribute forms of variable and cell properties are permitted by the schema but are not read by the standalone serializer.
 
 ```xml
 <?xml version="1.0" encoding="utf-8"?>
-<WorkSheet>
-  <Name>OrderCalculations</Name>
+<WorkSheet xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+           xsi:noNamespaceSchemaLocation="../schemas/WorkSheet.xsd">
+  <Name>Calculate</Name>
   <Variables>
-    <Variable>
-      <Key>InputRecord</Key>
-      <Value>{Id: 101, Customer: "Acme", Amount: 250.00, IsVip: true}</Value>
-    </Variable>
-    <Variable>
-      <Key>TaxRate</Key>
-      <Value>0.08</Value>
-    </Variable>
+    <Variable><Key>Multiplier</Key><Value>2</Value></Variable>
   </Variables>
   <Cells>
     <WorkCell>
       <Id>1</Id>
-      <Name>Discount</Name>
-      <Formula>If(InputRecord.IsVip, Value(InputRecord.Amount) * 0.10, 0)</Formula>
-      <Comments>10% discount for VIP customers</Comments>
+      <Name>Total</Name>
+      <Formula>5 * Multiplier</Formula>
+      <Comments>Applies the multiplier.</Comments>
     </WorkCell>
     <WorkCell>
       <Id>2</Id>
-      <Name>Subtotal</Name>
-      <Formula>Value(InputRecord.Amount) - Discount</Formula>
-      <Comments>Amount after discount</Comments>
-    </WorkCell>
-    <WorkCell>
-      <Id>3</Id>
-      <Name>Tax</Name>
-      <Formula>Subtotal * TaxRate</Formula>
-      <Comments>Calculated tax amount</Comments>
-    </WorkCell>
-    <WorkCell>
-      <Id>4</Id>
-      <Name>FinalTotal</Name>
-      <Formula>Subtotal + Tax</Formula>
-      <Comments>Final billed amount</Comments>
+      <Name>WithTax</Name>
+      <Formula>AddTax(Total)</Formula>
     </WorkCell>
   </Cells>
+  <TestScenarios>
+    <TestScenario Name="Triple">
+      <Inputs><Variable><Key>Multiplier</Key><Value>3</Value></Variable></Inputs>
+      <ExpectedCells><Cell><Name>Total</Name><Value>15</Value></Cell></ExpectedCells>
+    </TestScenario>
+  </TestScenarios>
 </WorkSheet>
 ```
 
-### Element Breakdown
-- `<Name>`: Descriptive worksheet name.
-- `<Variables>`: Key-value variable declarations evaluated before cells run. In integration steps, `InputRecord` (and `State` in Reduce steps) are bound automatically from the pipeline. Declaring sample `Variables` in mapping XML allows standalone testing.
-- `<Cells>`: List of `<WorkCell>` elements executed in sequential order.
-- `<WorkCell>`:
-  - `<Id>`: Integer identifier (1, 2, 3, ...).
-  - `<Name>`: Identifier for the cell. Must follow valid Power Fx identifier naming (letters, numbers, underscore). In `Map` steps, each cell name becomes a property in the emitted record.
-  - `<Formula>`: Power Fx expression.
-  - `<Comments>`: Optional description/documentation.
+`Name`, `Variables`, `Cells`, and `TestScenarios` are optional in the schema, but usable calculations need appropriately named cells with nonempty formulas. Each variable `Value` is a Power Fx expression evaluated before cells. Cells are evaluated in declaration order, so later cells may refer to earlier named results. Use stable, unique, Power Fx-compatible cell and variable names and integer cell IDs. Empty formulas are skipped. Cell `Comments` are optional.
+
+For integration worksheets, the runtime supplies the current row as `InputRecord`; `Reduce` also supplies `State`. To test such a worksheet independently, declare sample variables such as:
+
+```xml
+<Variables>
+  <Variable><Key>InputRecord</Key><Value>{Name: "Ada", Amount: "10"}</Value></Variable>
+  <Variable><Key>State</Key><Value>0</Value></Variable>
+</Variables>
+```
+
+Only declare variables needed by the worksheet. Sample inputs are not real records or credentials. Integration input replaces the sample record during execution.
+
+## Power Fx and XML
+
+- Write expressions without a leading Excel-style `=`. Use `InputRecord.Amount` for an incoming field and `State` for reducer state.
+- Escape XML special characters: `&` becomes `&amp;`, `<` becomes `&lt;`, and `>` or quotes may be written as `&gt;` and `&quot;`. Power Fx string literals require double quotes.
+- CSV fields are strings; convert numeric strings with `Value(InputRecord.Amount)`. Examples: `InputRecord.FirstName &amp; " " &amp; InputRecord.LastName`, `Value(InputRecord.Amount) &gt; 100`, and `If(InputRecord.Active, "Yes", "No")`.
+- Common functions include `If`, `Coalesce`, `IsBlank`, `Value`, `Text`, `Upper`, `Lower`, and `Round`; verify function signatures and types in the target interpreter. PuppyWorkbooks also provides `AddTax` (adds 7%), `AsyncSample`, and `FileLines` (reads a local file). Avoid external file dependencies when testing mocks.
+- A `Map` replaces the input record with the worksheet's named formula-cell results: explicitly project any input fields needed later. A `Filter` uses the last evaluated cell as its predicate. A `Switch` refers to named Boolean cells. A `Reduce` uses the cell matching its `OutputField` as state when available; otherwise it uses the set of cell results. Validate reduce behavior in the actual integration rather than assuming it emits a final aggregate.
+
+## Worksheet mocks and validation
+
+`TestScenarios` are worksheet-level mocks. Each named scenario runs a fresh worksheet and supplies Power Fx input expressions that override or add variables. `ExpectedCells` compares each expected value to the exact displayed output string, not to a typed value; formatting can vary by environment. Missing expected cells fail. Include success, blank/error, and boundary scenarios as appropriate. These tests are separate from an integration's mock data sources and do not replace them.
+
+Assuming `PuppyWorkbooks.CLI.exe` is on `PATH`:
+
+```powershell
+# Execute the worksheet and print cell results.
+PuppyWorkbooks.CLI.exe worksheets/calculate.xml
+# Run all worksheet test scenarios, or just the named one.
+PuppyWorkbooks.CLI.exe worksheets/calculate.xml --test-mode=true
+PuppyWorkbooks.CLI.exe worksheets/calculate.xml --test-mode=true --scenario Triple
+# Override normal execution inputs from a JSON file.
+PuppyWorkbooks.CLI.exe worksheets/calculate.xml --input-data-path inputs.json
+```
+
+The normal-execution JSON file is an object keyed by existing variable or cell names; each value is interpreted as Power Fx expression text. For example, `{"Multiplier":"3"}` sets a numeric expression, while `{"Customer":"\"Ada\""}` supplies a quoted Power Fx text literal. Normal input overrides are not applied in test mode. Inspect printed errors and scenario results rather than relying solely on process exit status.
+
+Validate the worksheet against the supplied XSD and then run its scenarios. For integration testing, define input mock data on integration steps and run with `--use-mock-data-for-steps ALL --debug`; inspect the resulting rows and cells. Mock mode does not sandbox formulas that read files or other side effects. Never put secrets into examples or test inputs.
+
 
 ---
 
@@ -178,10 +200,4 @@ Evaluate a standalone worksheet XML file or integration mapping file directly to
 
 ```powershell
 puppyworkbooks path/to/worksheet.xml
-```
-
-### Overriding Input Values During CLI Validation
-Pass JSON input data to override variables defined in the worksheet:
-```powershell
-puppyworkbooks path/to/worksheet.xml --input-data "{\"InputRecord\": \"{\\\"Amount\\\": 150}\"}"
 ```
